@@ -20,13 +20,13 @@ In practice, Claude's storage is not simpler. Claude Code can spread one session
 This is the seventh post in the series:
 
 1. [Spying on Cursor: agent hooks, payloads and a simple observer](/posts/2026-08-23_spying-on-cursor-hooks/)
-2. [Rebuilding the Agent conversation](/posts/2026-09-14_rebuilding-cursor-conversation/)
+2. [Rebuilding the Agent conversation: sessions, turns, thoughts, tools, MCP, skills and summaries](/posts/2026-09-14_rebuilding-cursor-conversation/)
 3. [Spying on Claude Code: more lifecycle events, different blind spots](/posts/2026-09-20_spying-on-claude-code-hooks/)
 4. [Spying on GitHub Copilot twice: CLI hooks versus VS Code](/posts/2026-09-27_spying-on-github-copilot-twice/)
 5. [Beyond hooks: enriching live sessions with undocumented transcript logs](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. **SessionViewer and Claude Code: transcripts, subagents, usage and plans** (this post)
-8. SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 I will not repeat all the shared SessionViewer machinery from Post 6. The selected harnesses in the UI control which providers are scanned and cached. Scanning happens at startup or after **Refresh**, **Force full refresh**, or enabling a provider; there is no file watcher, periodic scan or process probe. This post starts with Claude Code's files.
 
@@ -281,7 +281,7 @@ Claude's local history is best understood as a set of cooperating files:
 4. **Subagent files improve coverage without guaranteeing completeness.**
 5. **Plan *slug* filenames are not tied to a workspace, but transcript evidence can bind them to sessions.**
 
-The final post will turn to Copilot CLI. Its `events.jsonl` is not primarily a chat transcript: it is a broad event stream where one user interaction can contain several model cycles that reuse `turnId`.
+The [final post](/posts/2026-12-12_sessionviewer-and-copilot-cli/) turns to Copilot CLI. Its `events.jsonl` is not primarily a chat transcript: it is a broad event stream where one user interaction can contain several model cycles, and the next interaction can reuse the same `turnId` values.
 
 ## References
 
@@ -294,3 +294,4 @@ The final post will turn to Copilot CLI. Its `events.jsonl` is not primarily a c
 - [Part 4: Spying on GitHub Copilot twice](/posts/2026-09-27_spying-on-github-copilot-twice/)
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)

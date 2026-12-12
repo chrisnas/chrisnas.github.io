@@ -28,7 +28,7 @@ This is the sixth post in the series, and the first of three about local history
 5. [Beyond hooks: enriching live sessions with undocumented transcript logs](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 6. **SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans** (this post)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
-8. SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 ## Where Cursor keeps the evidence
 
@@ -361,3 +361,4 @@ The [next post](/posts/2026-11-22_sessionviewer-and-claude-code/) applies the sa
 - [Part 4: Spying on GitHub Copilot twice](/posts/2026-09-27_spying-on-github-copilot-twice/)
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)

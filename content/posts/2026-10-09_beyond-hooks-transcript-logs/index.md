@@ -31,6 +31,7 @@ This post is about how to use them safely to provide valuable additional details
 5. **Beyond hooks: enriching live sessions with undocumented transcript logs** (this post)
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 There is a temptation here that I want to reject up front. Once you discover that the harness writes a rich transcript, you could throw the hooks away and just parse the file. I did not do that, and this post is largely about why.
 
@@ -92,7 +93,7 @@ Everything below walks that pipeline stage by stage.
 
 ## Discovery without a directory scan
 
-The most important design choice is what HarnessSpy does not do: it never enumerates a provider's folder looking for transcripts. A path is only ever analyzed if found in an **accepted hook payload**. That keeps the transcript source inside the same contract as the hooks themselves, and it means the spy cannot accidentally start reading a session it was never supposed to.
+The live spy does not scan a provider's folders looking for transcripts. The starting point is a path in an **accepted hook payload**. That is different from [SessionViewer](/posts/2026-11-15_sessionviewer-and-cursor/), which scans local files to reconstruct past sessions even when the spy was not running.
 
 A few details matter:
 
@@ -290,7 +291,9 @@ Some Claude rows contribute information to a summary without needing their own e
 
 
 
-**Copilot CLI** sits in the middle. Its most important identity is `interactionId`: one user message and all of the model/tool cycles it triggers share that value. Native `turnId` is only an internal model-cycle number and can restart at `0` for the next interaction, so it is retained as provenance rather than used as the conversation-to-turn key. The parser supports both readable `assistant.reasoning`/`reasoningText` and opaque `reasoningOpaque`/`encryptedContent`, plus final-answer content that `agentStop` hook never sends. One `assistant.message` can carry several `toolRequests[]`. Execution completion is interpreted as success, failure or abort, and permission completion distinguishes approval from denial.
+**Copilot CLI** sits in the middle. When present, `interactionId` connects a user message to related model and tool activity. Not every record repeats that ID. If a `user.message` lacks one, the live transcript reader numbers the interaction in arrival order. The native `turnId` identifies a model cycle and can restart at `0` for the next prompt, so the live reader does not use `turnId` to group the conversation. [Part 8](/posts/2026-12-12_sessionviewer-and-copilot-cli/#different-user-interactions-can-reuse-the-same-turnid) explains how SessionViewer handles the same records in saved history.
+
+The parser supports both readable `assistant.reasoning`/`reasoningText` and opaque `reasoningOpaque`/`encryptedContent`, plus final-answer content that the `agentStop` hook never sends. One `assistant.message` can carry several `toolRequests[]`. The live parser distinguishes success, failure and cancellation for tool calls, and approval and denial for permissions.
 
 ```json
 {
@@ -363,8 +366,6 @@ Cursor needs a turn rule of its own. Its sparse transcript has neither a native 
 ![CursorStartEndTranscript](CursorStartEndTranscript.png)
 
 One subtlety I got wrong at first: Claude does not stamp `promptId` consistently. Some captures include it on assistant rows; larger sessions can put it only on the previous **user** row even though the interesting content (thinking and tool calls) follows on assistant rows. `TranscriptTurnTracker` therefore carries the last-seen turn id forward as a `TurnHint`. The same trick lets a durable sidecar captured before the native session id was known still merge into the right session by reading the row's own `sessionId`.
-
-### 
 
 ## Hook-first reconciliation
 
@@ -441,7 +442,7 @@ The WPF tree presents all providers in the same way, but the evidence used to co
 | Information                    | How HarnessSpy obtains it                                                                                                                                                                                                                                              |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Session**                    | The Copilot CLI transcript is registered under the session from the hook that supplied `transcriptPath`; `session.start` provides additional session details.                                                                                                          |
-| **Turn**                       | The transcript groups rows exactly by `interactionId`. Copilot hooks have no turn ID, so HarnessSpy compares timestamps to connect that interaction to the corresponding hook-derived turn. If `interactionId` is missing, interactions are numbered in arrival order. |
+| **Turn**                       | The live reader groups rows by `interactionId` when available and numbers unidentified interactions in arrival order. Copilot CLI hooks have no turn ID, so HarnessSpy compares timestamps to match the interaction to the turn inferred from hooks. |
 | **Tool request and result**    | The first match is **compared** because Copilot hooks omit `toolCallId`. HarnessSpy compares the tool name, arguments and nearby timestamps. Once matched, the transcript's `toolCallId` connects later execution and permission rows exactly.                         |
 | **Thinking or reasoning**      | Reasoning can be readable or opaque.                                                                                                                                                                                                                                   |
 | **Token and cost information** | Individual calls report input, output, cache and reasoning tokens. Checkpoint and shutdown rows report accumulated session totals, including nano-AIU and legacy premium-request counts.                                                                               |
@@ -477,12 +478,13 @@ That is where the live-observation arc ends. These first five posts follow a hoo
 
 ## References
 
-- [Part 1: Spying on Cursor: agent hooks, payloads and a simple observer](/posts/2026-08-23_spying-on-cursor-hooks/)
+- [Part 1: Spying on Cursor](/posts/2026-08-23_spying-on-cursor-hooks/)
 - [Part 2: Rebuilding the Agent conversation](/posts/2026-09-14_rebuilding-cursor-conversation/)
 - [Part 3: Spying on Claude Code](/posts/2026-09-20_spying-on-claude-code-hooks/)
 - [Part 4: Spying on GitHub Copilot twice](/posts/2026-09-27_spying-on-github-copilot-twice/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 - [Cursor transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Cursor.md)
 - [Claude transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Claude.md)
 - [Copilot transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Copilot.md)

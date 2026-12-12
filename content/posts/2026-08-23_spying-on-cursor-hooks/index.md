@@ -32,6 +32,7 @@ This is the first post in a multi-part series:
 5. [Beyond hooks: enriching live sessions with undocumented transcript logs](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 ## Twenty-one windows into Cursor
 
@@ -389,7 +390,7 @@ Subagents have their own lifecycle:
 
 This is richer than a simple "Task tool was called" event mostly because the `task` field contains the prompt used by the task. It tells you which model ran the delegated task, whether it was a parallel worker, how long it lived, how many tools it used and which files it modified.
 
-However, I was not able to find direct relations between other sessions that I was guessing were related to sub tasks by using `tool_call_id` or `subagent_id` and the parent session. Even worse, no `sessionStart` hook seems to be triggered for these task-related sessions as described in [this issue](https://github.com/anthropics/claude-code/issues/27423) for Claude...
+However, I could not use `tool_call_id` or `subagent_id` to connect the sessions I suspected were subtasks to their parent session. I did not see a `sessionStart` hook for those sessions either. A [Claude Code issue](https://github.com/anthropics/claude-code/issues/27423) describes a different missing event: a `SubagentStop` without the corresponding `SubagentStart`.
 
 ## What is missing?
 
@@ -437,6 +438,7 @@ At this point I had a safe stream of JSON payloads and a viewer receiving them. 
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 - [Cursor hooks documentation](https://cursor.com/docs/hooks)
 - [Cursor third-party hooks compatibility](https://cursor.com/docs/reference/third-party-hooks)
-- Corresponding source code: `CursorSpy/POC` in my [HarnessSpy repository](https://github.com/chrisnas/HarnessSpy/tree/main/POC)
+- [Original proof of concept in the HarnessSpy repository](https://github.com/chrisnas/HarnessSpy/tree/main/POC)

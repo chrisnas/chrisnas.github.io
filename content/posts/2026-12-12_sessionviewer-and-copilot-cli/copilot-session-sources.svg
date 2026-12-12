@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570" role="img" aria-labelledby="title desc">
+  <title id="title">GitHub Copilot CLI session source files</title>
+  <desc id="desc">Copilot CLI current session directories containing events, workspace metadata and plans, alongside legacy flat event streams.</desc>
+  <defs><style>
+    .background{fill:#f1f5f9}.panel{fill:#f8fafc;stroke:#64748b;stroke-width:2}.box{fill:#fff;stroke:#0891b2;stroke-width:2}.aux{fill:#ecfeff;stroke:#64748b;stroke-width:2}
+    .title{font:700 24px system-ui,sans-serif;fill:#0f172a}.label{font:600 17px system-ui,sans-serif;fill:#0f172a}.path{font:15px ui-monospace,SFMono-Regular,Consolas,monospace;fill:#334155}.line{fill:none;stroke:#64748b;stroke-width:2}
+  </style></defs>
+  <rect class="background" width="1200" height="570"/>
+  <text class="title" x="30" y="38">Copilot CLI local history</text>
+  <text class="path" x="30" y="66">&lt;root&gt;\session-state\  (root: COPILOT_HOME or %USERPROFILE%\.copilot)</text>
+  <rect class="panel" x="30" y="95" width="780" height="430" rx="16"/>
+  <text class="title" x="60" y="140">Current session directory</text>
+  <text class="path" x="60" y="168">&lt;session-id&gt;\</text>
+  <rect class="box" x="80" y="205" width="680" height="72" rx="10"/>
+  <text class="label" x="105" y="234">Event stream</text><text class="path" x="105" y="260">events.jsonl</text>
+  <rect class="box" x="80" y="310" width="680" height="72" rx="10"/>
+  <text class="label" x="105" y="339">Workspace metadata</text><text class="path" x="105" y="365">workspace.yaml</text>
+  <rect class="box" x="80" y="415" width="680" height="72" rx="10"/>
+  <text class="label" x="105" y="444">Current plan</text><text class="path" x="105" y="470">plan.md</text>
+  <path class="line" d="M60 182V451M60 241H80M60 346H80M60 451H80"/>
+
+  <rect class="panel" x="850" y="95" width="320" height="430" rx="16"/>
+  <text class="title" x="880" y="140">Legacy layout</text>
+  <rect class="aux" x="880" y="205" width="260" height="72" rx="10"/>
+  <text class="label" x="900" y="234">Flat event stream</text><text class="path" x="900" y="260">&lt;session-id&gt;.jsonl</text>
+</svg>

@@ -26,6 +26,7 @@ This is the second post in the series:
 5. [Beyond hooks: enriching live sessions with undocumented transcript logs](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 The POC from the first post has since evolved into the shared [HarnessSpy](https://github.com/chrisnas/HarnessSpy) implementation used here. The capture remains passive; this post focuses on what happens **after** a payload reaches the viewer.
 
@@ -426,15 +427,16 @@ Here are the important lessons learnt while trying  to rebuild a Cursor conversa
 4. **Skill usage is only inferred from evidences.** A `SKILL.md` read, slash command and thought mention do not mean the same thing.
 5. **A summary is a projection, not an oracle.** It is only as complete as what was extracted from the existing triggered hooks.
 
-The [next post](/posts/2026-09-20_spying-on-claude-code-hooks/) shows what happens when feeding Claude Code through this same model. [Part 4](/posts/2026-09-27_spying-on-github-copilot-twice/) adds GitHub Copilot CLI and VS Code, [Part 5](/posts/2026-10-09_beyond-hooks-transcript-logs/) enriches live observations with transcripts, and [Part 6](/posts/2026-11-15_sessionviewer-and-cursor/) reconstructs Cursor's local history. Using one tree does not mean that every harness provides the same level of visibility on what it is doing.
+The [next post](/posts/2026-09-20_spying-on-claude-code-hooks/) applies the same model to Claude Code. [Part 4](/posts/2026-09-27_spying-on-github-copilot-twice/) adds GitHub Copilot CLI and VS Code, and [Part 5](/posts/2026-10-09_beyond-hooks-transcript-logs/) enriches live observations with transcripts. The last three posts show how SessionViewer reconstructs local history for [Cursor](/posts/2026-11-15_sessionviewer-and-cursor/), [Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/) and [Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/). Using one tree does not mean that every harness gives us the same information.
 
 ## References
 
-- [Part 1: Spying on Cursor: agent hooks, payloads and a simple observer](/posts/2026-08-23_spying-on-cursor-hooks/)
-- [Part 3: Spying on Claude Code: more lifecycle events, different blind spots](/posts/2026-09-20_spying-on-claude-code-hooks/)
+- [Part 1: Spying on Cursor](/posts/2026-08-23_spying-on-cursor-hooks/)
+- [Part 3: Spying on Claude Code](/posts/2026-09-20_spying-on-claude-code-hooks/)
 - [Part 4: Spying on GitHub Copilot twice](/posts/2026-09-27_spying-on-github-copilot-twice/)
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 - [HarnessSpy source code](https://github.com/chrisnas/HarnessSpy)
 - [Cursor hooks documentation](https://cursor.com/docs/hooks)

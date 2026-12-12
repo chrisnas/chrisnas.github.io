@@ -25,6 +25,7 @@ This is the fourth post in the series:
 5. [Beyond hooks: enriching live sessions with undocumented transcript logs](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
+8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 
 
 
@@ -208,7 +209,7 @@ The CLI sets `timestamp` as **epoch milliseconds** (a JSON number); VS Code set 
 
 ## Inferring turns without a turn ID
 
-Cursor grouped a turn by `generation_id`; Claude by `prompt_id`. The Copilot CLI gives me **neither**. There is no native turn key at all. So turns are *inferred* from the prompt/stop boundary. `userPromptSubmitted` opens a turn, everything until `agentStop` belongs to it, and the viewer assigns a synthetic `derived-N` label per session. A `userPromptTransformed` event—the CLI's rewritten version of your prompt—nests neatly under the `userPromptSubmitted` that opened the turn.
+Cursor grouped a turn by `generation_id`; Claude by `prompt_id`. The Copilot CLI **hook payloads** I received gave me neither identifier nor an equivalent turn key. CopilotSpy therefore infers turns from the prompt and stop events. `userPromptSubmitted` opens a turn, `agentStop` closes it, and the viewer assigns a label such as `derived-1` within the session. A `userPromptTransformed` event (the CLI's rewritten version of your prompt) appears under the `userPromptSubmitted` that opened the turn.
 
 There is one ordering quirk worth mentioning: the CLI emits `sessionStart` a couple of seconds **after** the first prompt, so its native epoch timestamp is *later* than the turn it should precede. Sorting purely by timestamp would drop the "new session" node to the bottom of the session. The result reads the way a human expects, even though the raw timestamps disagree:
 
@@ -230,7 +231,7 @@ Every relationship in that tree is **inferred**, not captured. That is the hones
 
 ## Pairing tools without an ID
 
-The same "missing identifier" problem happens for tools. For the CLI, `preToolUse` and `postToolUse` carry **no `tool_use_id`**. I cannot use the exact -ID matcher that worked for Cursor and Claude.
+The same missing identifier problem affects tools. The CLI's `preToolUse` and `postToolUse` hook payloads carry **no `tool_use_id`**. I cannot match those hooks by ID as I did for Cursor and Claude. The CLI's saved event log is different: a `toolCallId` can connect the request to its result, as [Part 8](/posts/2026-12-12_sessionviewer-and-copilot-cli/#expanding-tools-and-rebuilding-execution) shows.
 
 Instead, the completion is paired to its request by native tool name plus  `toolArgs`. Native names are preserved exactly, just like Claude's `Bash` stayed `Bash`: the CLI's `bash`, `powershell`, `view`, `create`, `edit`, `grep`, `glob` and `task` are never renamed to a canonical vocabulary. One tool does earn a little extra processing: `skill`. Copilot invokes a skill through a `skill` tool that carries the activated skill's id in its native `toolArgs.skill` (sometimes as a JSON-encoded string), mirroring Claude's `Skill` tool that keeps the id under `tool_input`. HarnessSpy uses that id and renders the call with the shared skill styling, so a Copilot skill run reads as a skill rather than one more opaque tool. The computation of `toolArgs` reuses the structural JSON normalization from the second post (sorted keys, preserved array order, parsed nested JSON strings), so a completion matches its request even when the JSON is re-serialized.
 
@@ -254,7 +255,7 @@ Copilot's most interesting blind spot is related to MCP. Remember how the other 
 - **Cursor**: a `MCP:` prefix on the tool name *and* a dedicated `mcp_server_name` field.
 - **Claude**: the unambiguous `mcp__<server>__<tool>` convention.
 
-The Copilot CLI does neither. It flattens an MCP call to `<server>-<tool>` with **no marker at all**, and the hyphen boundary is ambiguous because both the server name and the tool name can themselves contain hyphens and underscores. Faced with `dotnet-dstrings-get_duplicated_strings`, where does the server end? Splitting blindly on the first hyphen would give the server `dotnet`, which is wrong—it is my `dotnet-dstrings` MCP server from the first post.
+The Copilot CLI tool hooks I received did neither. They flattened an MCP call to `<server>-<tool>` with **no marker at all**. Both names can contain hyphens and underscores. Faced with `dotnet-dstrings-get_duplicated_strings`, where does the server name end? Splitting on the first hyphen would give me `dotnet`, but my MCP server from the first post is `dotnet-dstrings`.
 
 HarnessSpy never splits blindly on hyphens. Instead the classifier combines three complementary, hooks-only signals.
 
@@ -345,7 +346,7 @@ The price for that precision is reach. VS Code gives me only eight events. There
 
 ## What Copilot does not give you
 
-Laying the two Copilot surfaces beside Cursor and Claude makes the **hook contracts** precise. This table deliberately excludes what Copilot CLI transcript enrichment and the separate [SessionViewer](/posts/2026-11-15_sessionviewer-and-cursor/) can recover:
+Laying the two Copilot surfaces beside Cursor and Claude makes the **hook contracts** precise. This table deliberately excludes what Copilot CLI transcript enrichment and the separate [SessionViewer](/posts/2026-12-12_sessionviewer-and-copilot-cli/) can recover:
 
 | Capability               | Cursor                   | Claude Code                    | Copilot CLI                                                                   | Copilot VS Code       |
 | ------------------------ | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------- | --------------------- |
@@ -375,25 +376,26 @@ GitHub Copilot taught me that a provider name is not a unique observability cont
 1. **One provider can have two surfaces.** The CLI and VS Code share `github-copilot` but disagree on event count, casing, identity and even the timestamp type—so HarnessSpy routes them to two engines and never guesses the surface from casing.
    
 
-2. **Weak hook identity forces more guesses.** Without a hook turn ID or tool-call ID, the CLI derives turns from prompt/stop boundaries and pairs hook completions by signature, then by arrival order.
+2. **Weak hook identity forces more guesses.** Without a hook turn ID or tool-call ID, CopilotSpy derives turns from prompt and stop events and pairs hook completions by signature, then by arrival order.
    
 
 3. **Ambiguity can be narrowed, not erased.** Flattened MCP names have no marker, but permission and notification events, a built-in allowlist and a per-session cache recover the server name boundary without ever splitting blindly on a hyphen character.
    
 
-4. **Precision and reach trade off.** VS Code's exact `tool_use_id` and `agent_id` come on a thin eight-event surface with no permissions, no errors and no transcript; the CLI's rich lifecycle comes without stable IDs.
+4. **Precision and reach trade off.** VS Code's eight hooks provide exact `tool_use_id` and `agent_id` values but no permission events, errors or transcript path. The CLI hooks expose more events but lack stable turn and tool-call IDs.
    
 
 [Part 5](/posts/2026-10-09_beyond-hooks-transcript-logs/) leaves hooks behind (well, almost) to explain how undocumented transcript files can enrich each harness spy tool's live tree.
 
 ## References
 
-- [Part 1: Spying on Cursor: agent hooks, payloads and a simple observer](/posts/2026-08-23_spying-on-cursor-hooks/)
+- [Part 1: Spying on Cursor](/posts/2026-08-23_spying-on-cursor-hooks/)
 - [Part 2: Rebuilding the Agent conversation](/posts/2026-09-14_rebuilding-cursor-conversation/)
-- [Part 3: Spying on Claude Code: more lifecycle events, different blind spots](/posts/2026-09-20_spying-on-claude-code-hooks/)
+- [Part 3: Spying on Claude Code](/posts/2026-09-20_spying-on-claude-code-hooks/)
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
 - [HarnessSpy source code](https://github.com/chrisnas/HarnessSpy)
 - [GitHub Copilot hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference)
 - [VS Code agent hooks reference](https://code.visualstudio.com/docs/agents/reference/hooks-reference)
