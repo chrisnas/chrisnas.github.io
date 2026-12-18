@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="340" viewBox="0 0 1040 340">
+  <title>Two Work briefings with the same meetings</title>
+  <desc>In the offline test both meetings start before 10:00. Changing the preference to start before noon changes the count from two to zero without moving either meeting.</desc>
+  <rect width="1040" height="340" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-size="28" fill="white">
+    <text x="34" y="50" font-weight="600">Work / Account memory</text>
+    <text x="1006" y="50" text-anchor="end" fill="#FFD576" font-size="23">OFFLINE REPLAY</text>
+    <path d="M34 76H1006 M34 185H1006" stroke="#587085"/>
+    <text x="34" y="119">09:30&#x2013;10:00  Orchid review</text>
+    <text x="34" y="162">09:45&#x2013;10:15  Launch check-in</text>
+    <text x="34" y="241">Start at or after 10:00</text>
+    <text x="34" y="299">Start before 12:00</text>
+    <g font-family="Consolas, 'Courier New', monospace" font-size="31">
+      <text x="532" y="241" fill="#FFD576">Outside preference: 2</text>
+      <text x="532" y="299" fill="#58CEBE">Outside preference: 0</text>
+    </g>
+  </g>
+</svg>

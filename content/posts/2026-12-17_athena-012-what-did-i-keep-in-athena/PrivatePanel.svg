@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="388" viewBox="0 0 1120 388">
+  <title>Private briefing from the two-calendar test</title>
+  <desc>Fictional test data. A 09:00 Microsoft review overlaps Google Planning at 09:30. Google mail access was not granted. The separate chat test submits only Typed text only.</desc>
+  <rect width="1120" height="388" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-size="27" font-weight="600">
+    <text x="36" y="50" fill="#FFFFFF">Private &#xB7; not sent, spoken or saved</text>
+    <text x="1084" y="50" text-anchor="end" fill="#FFD576" font-size="23">TEST DATA / UTC</text>
+    <path d="M36 75H1084 M36 272H1084" stroke="#587085"/>
+    <text x="36" y="319" fill="#FFFFFF">Chat test / Prompt</text>
+  </g>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="29" fill="#FFFFFF">
+    <text x="36" y="121" fill="#FFD576">Google &#xB7; Unread incomplete: Not granted.</text>
+    <text x="36" y="184">12-17 09:00&#x2013;12-17 10:00 &#xB7; Review &#xB7; Microsoft</text>
+    <text x="36" y="232" fill="#58CEBE">Overlap &#xB7; 12-17 09:30&#x2013;12-17 11:00 &#xB7; Planning &#xB7; Google</text>
+    <text x="36" y="362">Typed text only</text>
+  </g>
+</svg>

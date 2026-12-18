@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="402" viewBox="0 0 1040 402">
+  <title>Excerpt from the simulated Launch check-in review</title>
+  <desc>Review fields for the test date of December 17, 2026. The meeting and reminder both move by thirty minutes. No invitation is sent.</desc>
+  <rect width="1040" height="402" rx="14" fill="#F6F8FA"/>
+  <g font-family="Segoe UI, sans-serif" fill="#182D42">
+    <text x="38" y="47" fill="#086761" font-size="23" font-weight="600">LOCAL SIMULATION   /   WORK</text>
+    <text x="38" y="95" font-size="36" font-weight="600">Review: Reschedule</text>
+    <rect x="36" y="119" width="968" height="188" rx="10" fill="white" stroke="#CED8E0"/>
+    <text x="60" y="159" font-size="27">Subject: Launch check-in</text>
+    <path d="M60 180H980" stroke="#CED8E0"/>
+    <g font-size="29" font-family="Consolas, 'Courier New', monospace">
+      <text x="60" y="228">Before: 2026-12-17 09:45&#x2013;10:15 &#xB7; reminder 09:40</text>
+      <text x="60" y="276" font-weight="bold" fill="#086761">After: 2026-12-17 10:15&#x2013;10:45 &#xB7; reminder 10:10</text>
+    </g>
+    <rect x="586" y="326" width="172" height="56" rx="8" fill="white" stroke="#8DA0AD"/>
+    <rect x="774" y="326" width="230" height="56" rx="8" fill="#086761"/>
+    <g text-anchor="middle" font-size="26" font-weight="600">
+      <text x="672" y="363">Reject</text>
+      <text x="889" y="363" fill="white">Approve once</text>
+    </g>
+  </g>
+</svg>

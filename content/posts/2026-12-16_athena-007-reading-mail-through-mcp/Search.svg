@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="342" viewBox="0 0 1024 342">
+  <title>Searching the fictional Work and Home accounts twice</title>
+  <desc>Direct C# and local MCP searches return the same three records with a blank filter. Searching for Orchid returns W-17 in both cases.</desc>
+  <rect width="1024" height="342" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-size="26" font-weight="600">
+    <text x="36" y="50" fill="#FFFFFF">Work + Home / Search + compare</text>
+    <text x="988" y="50" text-anchor="end" fill="#FFD576">FICTIONAL MAIL</text>
+  </g>
+  <path d="M36 78H988 M36 213H988" stroke="#567289"/>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="30" fill="#FFFFFF">
+    <text x="36" y="136" fill="#58CEBE">Subject: ""</text>
+    <text x="408" y="136">Native IDs: W-17, W-23, H-04</text>
+    <text x="408" y="182">MCP IDs: W-17, W-23, H-04</text>
+    <text x="36" y="267" fill="#58CEBE">Subject: "Orchid"</text>
+    <text x="408" y="267">Native IDs: W-17</text>
+    <text x="408" y="313">MCP IDs: W-17</text>
+  </g>
+</svg>

@@ -1,0 +1,53 @@
+// Phase010-Runtime: C# excerpts from RuntimeProbe.MeasureAsync, not a standalone program.
+// Athena/Runtime/RuntimeProbe.cs: before session creation
+using var job = new WorkerJob();
+using var host = Process.GetCurrentProcess();
+var config = options.Client(key);
+var demo = new DemoSetup(ToolProfile.Assistant, DemoAccount.Work, new(2026, 12, 16), DemoScenario.Normal);
+var info = new DiscussionInfo(options.Run, "Runtime", options.Model, demo);
+var fixtures = new FictionalProviders(demo);
+var tools = new DemoTools(info, fixtures, fixtures, _ => { });
+var settings = options.Session(tools, info.SessionId, key, _metrics.Receive);
+
+_stage = "startup";
+var cpu = host.TotalProcessorTime;
+var timer = Stopwatch.StartNew();
+await using var client = new CopilotClient(config);
+await client.StartAsync(token);
+await client.PingAsync("ready", token);
+var startup = timer.Elapsed.TotalMilliseconds;
+_stage = "status";
+var status = await client.GetStatusAsync(token);
+var auth = await client.GetAuthStatusAsync(token);
+
+// Signed-out work after opening the session
+if (options.Local)
+{
+    for (var i = 0; i < 3; i++)
+    {
+        work.Restart();
+        await client.PingAsync("begin", token);
+        await session.GetEventsAsync(token);
+        answer = await new DemoBriefing(tools).PrepareAsync(token);
+        await client.PingAsync("end", token);
+        work.Stop();
+        if (!answer.Contains("W-23") || !answer.Contains("09:45"))
+            throw new InvalidDataException();
+        durations.Add($"{work.Elapsed.TotalMilliseconds:F2}");
+    }
+}
+
+// End of the measured interval and process samples
+timer.Stop();
+host.Refresh();
+var hostCpu = host.TotalProcessorTime - cpu;
+var hostBytes = host.WorkingSet64;
+using var child = options.Host == Hosting.SpawnedStdio ? job.Runtime() : null;
+_report.AppendLine($"startup {startup:F2} ms · {(options.Local ? "local passes" : "send→return")} {string.Join(" / ", durations)} ms · total {timer.Elapsed.TotalMilliseconds:F2} ms");
+_report.AppendLine($"host CPU Δ {hostCpu.TotalMilliseconds:F2} ms · WS {hostBytes / 1048576d:F2} MiB");
+if (options.Host == Hosting.SpawnedStdio)
+{
+    _report.AppendLine(child == null ? "child CPU / WS unknown" :
+        $"child {child.ProcessName} lifetime CPU {child.TotalProcessorTime.TotalMilliseconds:F2} ms · WS {child.WorkingSet64 / 1048576d:F2} MiB");
+    _report.AppendLine($"Job descendants:{job.Observed}");
+}

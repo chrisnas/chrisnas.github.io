@@ -1,0 +1,59 @@
+// Phase009-Voice: C# excerpts, not a standalone application.
+// Athena/Voice/WindowsSpeech.cs: WindowsRecognizer.ListenAsync
+engine.SpeechRecognized += (_, args) => chunks.Enqueue(args.Result.Text);
+engine.RecognizeCompleted += (_, args) =>
+{
+    if (args.Error is { } error)
+        done.TrySetException(error);
+    else if (args.Cancelled && !released.IsCompleted)
+        done.TrySetCanceled();
+    else
+        done.TrySetResult();
+};
+
+// Athena/Voice/VoiceDesk.cs: RunAudioAsync
+var heard = await recognizer.ListenAsync(id, _released!.Task, ready, audio.Token);
+audio.Token.ThrowIfCancellationRequested();
+_review = heard.Trim();
+status = _review.Length == 0 ? "No speech recognized. Try again or type."
+    : "Review the transcript. Nothing has been sent.";
+
+// Athena/Voice/VoiceDesk.cs
+public bool Append(Discussion? destination)
+{
+    if (!CanAppend || destination is not { Attached: true, Deleted: false } || destination.SessionId != sessionId)
+        return false;
+    var separator = destination.Draft.Length > 0 && !char.IsWhiteSpace(destination.Draft[^1]) ? " " : "";
+    destination.Draft += separator + Review.Trim();
+    _review = "";
+    Refresh();
+    return true;
+}
+
+// Athena.Tests/ReplayTests.cs
+[Fact]
+public Task AudioStopDoesNotAbortTurnAndTurnStopDoesNotMuteAudio() => OnDispatcher(async () =>
+{
+    var chat = await StartAsync();
+    var current = chat.Current!;
+    var final = await BriefAsync(current);
+    current.Draft = "More detail";
+    await current.SendAsync(Delivery.Send);
+    await AdvanceAsync(1);
+    var audio = new FakeAudio();
+    var desk = chat.BeginVoice(audio, audio)!;
+    await desk.DiscoverAsync();
+    var reading = desk.SpeakAsync();
+    Assert.Equal(final, audio.Spoken);
+    desk.StopPlayback();
+    await reading;
+    Assert.True(current.Busy);
+    reading = desk.SpeakAsync();
+    await current.StopAsync();
+    Assert.Equal("Stopped", current.Status);
+    Assert.False(reading.IsCompleted);
+    Assert.True(desk.CanStopPlayback);
+    await chat.ShutdownAsync();
+    Assert.True(reading.IsCompletedSuccessfully);
+    Assert.Equal(AudioState.Closed, desk.State);
+});

@@ -1,0 +1,54 @@
+// Phase011-Workflows: C# excerpts, not a standalone program.
+// Athena/Workflows/InvitationWorkflow.cs
+public async Task<string> ResumeAsync(ReviewTicket shown, bool? approve, bool replay, CancellationToken token)
+{
+    using var lease = _ledger.Acquire();
+    if (Load().Current != shown || (replay ? shown.State != ReviewState.Applied || approve != true
+                                          : shown.State != ReviewState.Pending))
+        throw new InvalidOperationException("Stale review.");
+    var operation = shown.Draft.Operation;
+    using var store = new FileSystemJsonCheckpointStore(_ledger.Checkpoints(operation));
+    var manager = CheckpointManager.CreateJson(store);
+    var checkpoint = new CheckpointInfo(operation.ToString("N"), shown.Checkpoint);
+    ReviewResponse? authorized = null;
+    var graph = Build(null, response =>
+    {
+        // A persisted framework message alone must never confer authority.
+        if (authorized == null || response != authorized) throw new UnauthorizedAccessException();
+        authorized = null;
+        token.ThrowIfCancellationRequested();
+        return _ledger.Commit(shown, response.Approved, replay);
+    });
+    await using var run = await InProcessExecution.ResumeAsync(graph, checkpoint, manager, token);
+    var (request, draft) = await PendingAsync(run, token);
+    if (draft != shown.Draft || request.RequestId != shown.Request)
+        throw new InvalidDataException("The checkpoint does not match the reviewed invitation.");
+    if (approve == null) return "Restored";
+    authorized = new(draft, approve.Value);
+    await run.ResumeAsync([request.CreateResponse(authorized)], token);
+    CheckErrors(run);
+    return run.OutgoingEvents.OfType<WorkflowOutputEvent>().Single().As<string>()
+        ?? throw new InvalidDataException("Missing decision.");
+}
+
+// Athena/Workflows/InvitationLedger.cs
+public string Commit(ReviewTicket shown, bool approved, bool replay)
+{
+    var state = Read();
+    if (state.Current != shown)
+        throw new InvalidOperationException("The displayed run is no longer current.");
+    if (replay)
+    {
+        if (!approved || shown.State != ReviewState.Applied || !state.SimulatedOutbox.Contains(shown.Draft))
+            throw new InvalidOperationException("Replay cannot authorize a new effect.");
+        return "Already applied";
+    }
+    if (shown.State != ReviewState.Pending)
+        throw new InvalidOperationException();
+    var outcome = !approved ? ReviewState.Declined :
+        shown.CalendarRevision != shown.Draft.Revision || clock.GetUtcNow() >= shown.Draft.Expires
+            ? ReviewState.Stale : ReviewState.Applied;
+    Save(new(shown with { State = outcome }, outcome == ReviewState.Applied
+        ? [.. state.SimulatedOutbox, shown.Draft] : state.SimulatedOutbox));
+    return outcome.ToString();
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="360" viewBox="0 0 1020 360">
+  <title>What does Athena count in the offline Work briefing?</title>
+  <desc>One calendar read supplies four times. One mail read supplies two thread identifiers. The conflict is checked separately.</desc>
+  <rect width="1020" height="360" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" fill="white">
+    <text x="36" y="51" font-size="31" font-weight="600">Work / Compare offline</text>
+    <text x="984" y="51" font-size="27" text-anchor="end">2 reads &#xB7; 6/6 markers &#xB7; 2/2 sources</text>
+    <path d="M36 78H984 M36 255H984" stroke="#587085"/>
+  </g>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="29" fill="white">
+    <text x="36" y="127" fill="#58CEBE">read_tomorrow</text>
+    <text x="334" y="127"><tspan fill="#58CEBE">09:30&#x2013;10:00</tspan>  Orchid review</text>
+    <text x="334" y="174"><tspan fill="#58CEBE">09:45&#x2013;10:15</tspan>  Launch check-in</text>
+    <text x="36" y="226" fill="#FFD576">read_unread</text>
+    <text x="334" y="226" fill="#FFD576">W-17      W-23</text>
+    <text x="36" y="315" font-size="28">Conflict 09:45&#x2013;10:00: Orchid review / Launch check-in.</text>
+  </g>
+</svg>

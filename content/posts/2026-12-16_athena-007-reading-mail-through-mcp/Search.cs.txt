@@ -1,0 +1,58 @@
+// Phase007-Integration: C# excerpts, not a standalone application.
+// Athena/Integration/FixtureSearch.cs: the same search in both processes
+private async Task<MailThread[]> SearchAsync(string subject, CancellationToken token)
+{
+    if (subject.Length > 100)
+        throw new ArgumentException("Subject filter too long.");
+    var results = new List<MailThread>();
+    foreach (var account in new[] { DemoAccount.Work, DemoAccount.Home })
+    {
+        var provider = new FictionalProviders(new(ToolProfile.Mail, account, day, DemoScenario.Normal));
+        var messages = await provider.UnreadAsync(account, token);
+        results.AddRange(messages.Where(m => m.Subject.Contains(subject, StringComparison.OrdinalIgnoreCase)));
+    }
+    return [.. results];
+}
+
+// Athena/Integration/FixtureSearch.cs: child process
+private async Task<string> JsonAsync(string subject, CancellationToken token)
+    => JsonSerializer.Serialize(await SearchAsync(subject, token));
+
+public async Task ServeAsync()
+{
+    var tool = McpServerTool.Create(JsonAsync, new() { Name = Name, ReadOnly = true });
+    var options = new McpServerOptions
+    {
+        ServerInfo = new() { Name = "athena-fixtures", Version = "1.0" },
+        ToolCollection = [tool]
+    };
+    await using var server = McpServer.Create(new StdioServerTransport(options), options);
+    await server.RunAsync();
+}
+
+// Athena/Integration/FixtureSearch.cs: first part of CompareAsync
+var timer = Stopwatch.StartNew();
+var native = CopilotTool.DefineTool(SearchAsync, factoryOptions: new AIFunctionFactoryOptions { Name = Name });
+var value = await native.InvokeAsync(new AIFunctionArguments { ["subject"] = subject }, token);
+var direct = value as MailThread[] ?? JsonSerializer.SerializeToElement(value)
+    .Deserialize<MailThread[]>(JsonSerializerOptions.Web) ?? throw new JsonException();
+var elapsed = timer.Elapsed;
+timer.Restart();
+
+// Athena/Integration/FixtureSearch.cs: after configuring the client transport
+var client = await McpClient.CreateAsync(transport, cancellationToken: deadline.Token);
+var completion = client.Completion;
+MailThread[] remote;
+await using (client)
+{
+    var tools = await client.ListToolsAsync(cancellationToken: deadline.Token);
+    if (tools is not [{ Name: Name }])
+        throw new InvalidDataException();
+    var reply = await client.CallToolAsync(Name, new Dictionary<string, object?> { ["subject"] = subject },
+        cancellationToken: deadline.Token);
+    if (reply.IsError == true || reply.Content is not [TextContentBlock block])
+        throw new InvalidDataException();
+    remote = JsonSerializer.Deserialize<MailThread[]>(block.Text!) ?? throw new JsonException();
+}
+var closed = await completion.WaitAsync(deadline.Token) as StdioClientCompletionDetails;
+return new(direct, remote, elapsed, timer.Elapsed, closed?.ExitCode, null);

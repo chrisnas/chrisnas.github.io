@@ -1,0 +1,58 @@
+// Phase004-Permissions: excerpts, not a standalone program.
+// Athena/Review/SimulationDesk.cs
+private bool Matches(Pending pending, string session, string? callId, JsonElement? args)
+    => session == info.SessionId && callId == pending.CallId && !pending.Token.IsCancellationRequested
+       && clock.GetUtcNow() < pending.Proposal.Expires
+       && args is { ValueKind: JsonValueKind.Object } obj && obj.EnumerateObject().Count() == 1
+       && obj.TryGetProperty("snapshot", out var value) && value.ValueKind == JsonValueKind.String
+       && value.GetString() == pending.Snapshot;
+
+// Athena/Review/SimulationDesk.cs
+internal string Apply(string snapshot, ToolInvocation invocation, CancellationToken token)
+{
+    lock (_sync)
+    {
+        if (_pending is not { Stage: Stage.Approved } pending || pending.CallId != invocation.ToolCallId)
+            throw new UnauthorizedAccessException();
+        _pending = null; // The first execution attempt consumes this exact grant, even on failure.
+        if (token.IsCancellationRequested || invocation.ToolName != ToolName || snapshot != pending.Snapshot ||
+            !Matches(pending, invocation.SessionId, invocation.ToolCallId, invocation.Arguments) ||
+            !_applied.TryAdd(pending.Proposal.Kind, pending.Proposal))
+            throw new UnauthorizedAccessException();
+        return "Applied in the local simulation only.";
+    }
+}
+
+// Athena.Tests/PermissionTests.cs
+private async Task<(PreToolUseHookInput Input, string Snapshot)> ApproveAsync(CancellationToken token)
+{
+    var intent = _desk.Begin(ChangeKind.Send, _reviewer, token)!.Value;
+    var input = Hook(intent.CallId, intent.Snapshot);
+    var context = new PermissionInvocation { SessionId = _info.SessionId };
+    Assert.False(await _desk.AskAsync(Request(input), context));
+    Assert.True(_desk.Check(input));
+    Assert.True(await _desk.AskAsync(Request(input), context));
+    Assert.False(await _desk.AskAsync(Request(input), context));
+    return (input, intent.Snapshot);
+}
+
+// Athena.Tests/PermissionTests.cs
+[Fact]
+public async Task ConcurrentRetriesConsumeOnePermissionExactlyOnce()
+{
+    var (input, snapshot) = await ApproveAsync(default);
+    var attempts = Enumerable.Range(0, 12).Select(_ => Task.Run(() =>
+    {
+        try
+        {
+            _desk.Apply(snapshot, Invocation(input), default);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }));
+    Assert.Single(await Task.WhenAll(attempts), ok => ok);
+    Assert.Single(_desk.Applied);
+}

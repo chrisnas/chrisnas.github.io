@@ -1,0 +1,51 @@
+// Phase003-Tools: C# excerpts, not a standalone application.
+// Athena/Demo/DemoBriefing.cs: PrepareAsync
+var mail = scope.CanReadMail ? tools.InvokeDemoAsync<MailThread>(DemoTools.MailName, token) : null;
+var calendar = scope.CanReadCalendar ? tools.InvokeDemoAsync<Meeting>(DemoTools.CalendarName, token) : null;
+if (mail is not null && calendar is not null)
+    await Task.WhenAll(mail, calendar);
+
+// Athena/Demo/DemoTools.cs: InvokeDemoAsync
+public async Task<ReadResult<T>> InvokeDemoAsync<T>(string name, CancellationToken token)
+{
+    var accountId = Scope.Account.ToString();
+    var request = new PermissionRequestCustomTool
+    {
+        ToolName = name, ToolDescription = "Offline rehearsal", Args = JsonSerializer.SerializeToElement(new { accountId })
+    };
+#pragma warning disable MCPSDK001 // Inspect only the decision returned to the simulated caller.
+    var decision = await DecideAsync(request, new PermissionInvocation { SessionId = _sessionId });
+    if (decision.Kind != "approve-once")
+        throw new UnauthorizedAccessException();
+#pragma warning restore MCPSDK001
+    var arguments = new AIFunctionArguments { ["accountId"] = accountId };
+    var value = await _functions[name].InvokeAsync(arguments, token);
+    return value is ReadResult<T> result ? result :
+        JsonSerializer.SerializeToElement(value).Deserialize<ReadResult<T>>(JsonSerializerOptions.Web)
+            ?? throw new JsonException("Invalid tool result.");
+}
+
+// Athena/Demo/DemoTools.cs: the two registered callbacks
+private Task<ReadResult<MailThread>> ReadMailAsync(
+    [Description("Exact fictional account ID listed in the tool description.")] string accountId,
+    CancellationToken token) => ExecuteAsync(MailName, accountId, _mail.UnreadAsync, token);
+
+private Task<ReadResult<Meeting>> ReadCalendarAsync(
+    [Description("Exact fictional account ID listed in the tool description.")] string accountId,
+    CancellationToken token) => ExecuteAsync(CalendarName, accountId, _calendar.TomorrowAsync, token);
+
+// Athena/Demo/DemoBriefing.cs: PrepareAsync, after sorting by starting time
+for (var i = 0; i < ordered.Length; i++)
+{
+    var first = ordered[i];
+    foreach (var second in ordered.Skip(i + 1).TakeWhile(item => item.Start < first.End))
+    {
+        var end = first.End < second.End ? first.End : second.End;
+        lines.Add($"Conflict {second.Start:HH:mm}–{end:HH:mm}: {first.Subject} / {second.Subject}.");
+    }
+}
+
+// Athena/Demo/DemoBriefing.cs: inside the loop over unread threads
+var linked = meetings?.Items.FirstOrDefault(item => item.ThreadId == thread.Id);
+var label = linked is null ? "Unread" : $"For {linked.Subject}";
+lines.Add($"{label} [{thread.Id}] {thread.Subject}: {thread.Preview}");

@@ -1,0 +1,10 @@
+{"type":"user.message","data":{"content":"Prepare me for tomorrow’s meetings. The Orchid review starts at 09:30."}}
+{"type":"assistant.turn_start","data":{"turnId":"orchid"}}
+{"type":"assistant.message_delta","data":{"messageId":"answer","deltaContent":"Orchid · 09:30\n"}}
+{"type":"assistant.message_delta","data":{"messageId":"answer","deltaContent":"Bring the mock-up. "}}
+{"type":"assistant.message_delta","data":{"messageId":"answer","deltaContent":"Ask who will make the decision."}}
+{"type":"assistant.message","data":{"messageId":"answer","content":"Orchid · 09:30\nBring the mock-up. Who will make the final decision?"}}
+{"type":"assistant.message","data":{"messageId":"steered","content":"Orchid · 09:30\nRevised focus: ask who owns the follow-up and agree on a deadline."}}
+{"type":"assistant.usage","data":{"model":"recorded","inputTokens":42,"outputTokens":18}}
+{"type":"assistant.turn_end","data":{"turnId":"orchid"}}
+{"type":"session.idle","data":{}}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="345" viewBox="0 0 1080 345">
+  <title>Copilot client startup through the first successful ping</title>
+  <desc>Two individual signed-out comparisons. In-process startup took less time in the desktop run and more time in the native test. In-process ran first both times.</desc>
+  <rect width="1080" height="345" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-weight="600" font-size="27" fill="#FFFFFF">
+    <text x="34" y="50">Client construction through PingAsync</text>
+    <text x="1046" y="50" text-anchor="end" fill="#FFD576" font-size="23">SIGNED OUT</text>
+    <path d="M34 75H1046 M34 208H1046" stroke="#587085"/>
+    <text x="34" y="149">Published desktop</text>
+    <text x="34" y="282">Native test</text>
+  </g>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="30" fill="#FFFFFF">
+    <text x="330" y="127" fill="#58CEBE">InProcess</text>
+    <text x="330" y="179" fill="#FFD576">SpawnedStdio</text>
+    <text x="330" y="260" fill="#58CEBE">InProcess</text>
+    <text x="330" y="312" fill="#FFD576">SpawnedStdio</text>
+    <g text-anchor="end">
+      <text x="1046" y="127">startup 660.21 ms</text>
+      <text x="1046" y="179">startup 1830.72 ms</text>
+      <text x="1046" y="260">startup 541.78 ms</text>
+      <text x="1046" y="312">startup 400.67 ms</text>
+    </g>
+  </g>
+</svg>

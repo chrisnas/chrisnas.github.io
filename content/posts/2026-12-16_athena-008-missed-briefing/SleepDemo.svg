@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="370" viewBox="0 0 1080 370">
+  <title>Athena's 08:00 briefing: sleep rehearsal</title>
+  <desc>Selected lines from the offline rehearsal. A missed deadline and a failed mail read lead to two attempts, one occurrence and one notification.</desc>
+  <rect width="1080" height="370" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-size="28" font-weight="600" fill="white">
+    <text x="34" y="50">Daily at 08:00 / Sleep rehearsal</text>
+    <text x="1046" y="50" text-anchor="end" fill="#FFD576" font-size="23">SIMULATED CLOCK &#xB7; UTC</text>
+  </g>
+  <path d="M34 77H1046" stroke="#587085"/>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="30" fill="#FFFFFF">
+    <text x="34" y="127">07:59 &#xB7; 0 runs. Sleep through 08:00.</text>
+    <text x="34" y="177" fill="#FFD576">08:15 &#xB7; Retry</text>
+    <text x="34" y="227">Restart before retry: 1 attempt.</text>
+    <text x="34" y="277" fill="#58CEBE">08:20 &#xB7; Complete &#xB7; 2 attempts &#xB7; 1 notification.</text>
+    <text x="34" y="327">Restart again: 1 occurrence.</text>
+  </g>
+</svg>

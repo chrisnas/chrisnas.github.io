@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="354" viewBox="0 0 1120 354">
+  <title>Athena's invitation review across two processes</title>
+  <desc>The first process exits with a pending request. The second restores it with no invitation, approves once and replays the same step without adding a second invitation.</desc>
+  <rect width="1120" height="354" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-weight="600" font-size="25" fill="#FFD576">
+    <text x="34" y="46">First process</text>
+    <text x="34" y="173">Second process</text>
+    <path d="M34 121H1086" stroke="#587085"/>
+  </g>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="29" fill="white">
+    <text x="34" y="91">Pending approval &#xB7; simulated invitations: 0</text>
+    <text x="34" y="218">Restored pending approval &#xB7; simulated invitations: 0</text>
+    <text x="34" y="267" fill="#58CEBE">Applied &#xB7; simulated invitations: 1</text>
+    <text x="34" y="316" fill="#58CEBE">Already applied &#xB7; simulated invitations: 1</text>
+  </g>
+</svg>

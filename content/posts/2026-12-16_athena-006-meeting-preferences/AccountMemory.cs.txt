@@ -1,0 +1,58 @@
+// Phase006-Memory: C# excerpts, not a standalone application.
+// Athena/Memory/SessionKnowledge.cs
+public void ApplyTo(MessageOptions message)
+{
+    if (!Current)
+        throw new InvalidOperationException("Reopen the discussion to load the current settings.");
+    message.DisplayPrompt = message.Prompt;
+    var text = Preference.Length == 0 ? "No saved scheduling preference." : Preference;
+    message.Prompt = $"Current account ({Settings.Account}) · {text}\n\n{message.Prompt}";
+    _trace(Preference.Length == 0 ? "turn context · none" : "turn context · account preference");
+}
+
+// Athena/Memory/SessionKnowledge.cs: FormatReplay
+if (Preference.Length > 0)
+{
+    text += $"\nScheduling preference: {Preference}";
+    if (calendar is { Available: true })
+    {
+        var outside = calendar.Items.Count(item => Settings.Preference == MeetingPreference.AfterTen
+            ? item.Start.Hour < 10 : item.Start.Hour >= 12);
+        text += $" Outside preference: {outside}.";
+    }
+}
+
+// Athena.Tests/DiscoveryTests.cs: signed-out native catalog
+knowledge.Configure(options);
+await using var session = await client.CreateSessionAsync(options, token);
+#pragma warning disable MCPSDK001 // Read the runtime's actual catalog without invoking a skill.
+await session.Rpc.Skills.EnsureLoadedAsync(token);
+var catalog = await session.Rpc.Skills.ListAsync(token);
+var names = catalog.Skills.Select(skill => skill.Name).Order().ToArray();
+#pragma warning restore MCPSDK001
+Assert.Equal(["meeting-prep", "source-check"], names);
+
+// Athena/Memory/CompactionLab.cs: synthetic exercise
+public string Run()
+{
+    string[] journal =
+    [
+        "Orchid at 09:30", "Bring the mock-up", "Launch at 09:45", "The meetings overlap",
+        "Who can cover?", "Sam can help"
+    ];
+    var working = journal.ToList();
+    var lines = new List<string> { "OFFLINE FIXTURE · no model or session changes" };
+    using var reader = new StreamReader(typeof(CompactionLab).Assembly.GetManifestResourceStream("Compaction.jsonl")!);
+    while (reader.ReadLine() is { } frame)
+    {
+        var evt = SessionEvent.FromJson(frame);
+        if (evt is SessionCompactionCompleteEvent { Data.Success: true } complete)
+        {
+            working.RemoveRange(0, checked((int)complete.Data.MessagesRemoved!.Value));
+            working.Insert(0, complete.Data.SummaryContent!);
+        }
+        lines.Add($"{Describe(evt)} · working items: {working.Count}");
+    }
+    lines.Add($"Fixture journal: {journal.Length} messages. No memory write.");
+    return string.Join(Environment.NewLine, lines);
+}

@@ -1,0 +1,52 @@
+// Phase005-Agents: C# extracts, not a standalone program.
+// Athena/Agents/RunEvidence.cs: start of the elapsed time measurement
+private readonly long _started = Stopwatch.GetTimestamp();
+
+// Athena/Agents/RunEvidence.cs: one read, even if the provider throws
+public async Task<MailThread[]> UnreadAsync(DemoAccount account, CancellationToken token)
+{
+    Interlocked.Increment(ref _reads);
+    try
+    {
+        var rows = await mail.UnreadAsync(account, token);
+        lock (_sync)
+            Threads = new(true, rows);
+        Branch($"    read_unread · {rows.Length} rows");
+        return rows;
+    }
+    catch (Exception) when (!token.IsCancellationRequested)
+    {
+        Branch("    read_unread · unavailable", true);
+        throw;
+    }
+}
+
+// Athena/Agents/RunEvidence.cs: coverage and end of the elapsed time measurement
+public ComparisonResult Finish(Strategy strategy, string? answer, bool offline)
+{
+    lock (_sync)
+    {
+        var reply = answer ?? _root ?? "";
+        var markers = Meetings.Items.SelectMany(m => new[] { m.Start.ToString("HH:mm"), m.End.ToString("HH:mm") })
+            .Concat(Threads.Items.Select(t => t.Id)).Distinct().ToArray();
+        var found = markers.Count(marker => reply.Contains(marker, StringComparison.Ordinal));
+        var coverage = markers.Length == 0 ? "No markers" : $"{found}/{markers.Length}";
+        var sources = (Threads.Available ? 1 : 0) + (Meetings.Available ? 1 : 0);
+        var status = sources == 0 || reply.Length == 0 ? "Incomplete" :
+            _failed || sources != 2 ? "Partial" : "Complete";
+        return new(strategy, status, Stopwatch.GetElapsedTime(_started).TotalMilliseconds, _reads,
+            offline ? 0 : _modelStarts == 0 ? null : _modelStarts, _usage == 0 ? null : _input, _usage == 0 ? null : _output,
+            $"{coverage} · {sources}/2 sources", string.Join(Environment.NewLine, _branches), reply);
+    }
+}
+
+// Athena.Tests/AgentTests.cs: SameFixtureMeasuresActualReadsAndCoverageWithoutInventingUsage
+Assert.Equal("Complete", row.Status);
+Assert.Equal(2, row.Reads);
+Assert.Equal(0, row.ModelCalls);
+Assert.Null(row.InputTokens);
+Assert.Null(row.OutputTokens);
+Assert.True(row.Milliseconds >= 0);
+Assert.Equal("6/6 · 2/2 sources", row.Coverage);
+Assert.Contains("Conflict 09:45–10:00", row.Reply);
+Assert.Contains("W-23", row.Reply);

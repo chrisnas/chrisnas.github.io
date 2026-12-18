@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="278" viewBox="0 0 1024 278">
+  <title>Hello Athena with the signed-out switch</title>
+  <desc>The owl from the WPF application alongside the two status values checked by SignedOutSmoke.ps1.</desc>
+  <rect width="1024" height="278" rx="18" fill="#F6F8FA"/>
+  <g transform="translate(32 29) scale(2.2)">
+    <circle cx="50" cy="50" r="47" fill="#182D42" stroke="#FFFFFF" stroke-width="3"/>
+    <path fill="#58CEBE" d="M18 22 Q36 32 50 28 Q64 32 82 22 L79 44 C91 69 68 85 50 86 C32 85 9 69 21 44 Z"/>
+    <path fill="#DBF6ED" d="M31 59 Q50 53 69 59 Q68 77 50 83 Q32 77 31 59"/>
+    <path fill="#FFF8DF" d="M50 45 C41 23 13 34 21 54 Q24 64 38 63 Q45 63 50 70 Q55 63 62 63 Q76 64 79 54 C87 34 59 23 50 45"/>
+    <path fill="#182D42" d="M27 49 A9 10 0 1 0 45 49 A9 10 0 1 0 27 49 M55 49 A9 10 0 1 0 73 49 A9 10 0 1 0 55 49"/>
+    <path fill="#FFFFFF" d="M30 46 A3 3 0 1 0 36 46 A3 3 0 1 0 30 46 M58 46 A3 3 0 1 0 64 46 A3 3 0 1 0 58 46"/>
+    <path fill="#FFAF43" d="M43 58 L50 54 57 58 50 66 Z"/>
+    <path fill="none" stroke="#086761" stroke-width="2.4" d="M40 69 L44 72 48 69 M52 69 L56 72 60 69 M46 75 L50 78 54 75"/>
+    <path fill="#FFD576" d="M62 11 Q63 18 70 19 Q63 20 62 27 Q61 20 54 19 Q61 18 62 11"/>
+  </g>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="38" fill="#182D42">
+    <text x="289" y="84" fill="#475D70">&gt; Athena.exe --signed-out</text>
+    <text x="289" y="153">Runtime: <tspan fill="#086761">Ready</tspan></text>
+    <text x="289" y="213">Copilot: <tspan fill="#933F1D">Signed out</tspan></text>
+  </g>
+</svg>

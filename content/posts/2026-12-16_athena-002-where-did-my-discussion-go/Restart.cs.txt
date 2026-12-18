@@ -1,0 +1,52 @@
+// Phase002-Sessions: C# excerpts, not a standalone program.
+// Athena/ReplayRuntime.cs: Playback.Emit
+private void Emit(SessionEvent evt)
+{
+    evt.Id = Guid.NewGuid();
+    if (evt is UserMessageEvent or AssistantMessageEvent)
+        File.AppendAllText(file, evt.ToJson() + Environment.NewLine);
+    receive(evt);
+}
+
+// Athena/Discussion.cs: AttachAsync (opening a discussion)
+_session = await _runtime.OpenAsync(info, _created, Receive, token);
+_created = true;
+var history = await _session.HistoryAsync(token);
+_store.Save(info);
+_info = info;
+Transcript.Reset();
+foreach (var evt in history)
+    Transcript.Apply(evt, history: true);
+loading = false;
+Status = "Ready";
+foreach (var evt in early)
+    Project(evt);
+early.Clear();
+
+// Athena/Transcript.cs: Apply (ignore a second copy of the same event)
+if (evt.Id != Guid.Empty && !_events.Add(evt.Id))
+    return false;
+
+// Athena.Tests/ReplayTests.cs: TwoSessionsSteerQueueRestartAndDeleteWithoutDuplicates
+Assert.Equal(5, a.Transcript.Lines.Count);
+Assert.Equal("Then a follow-up", a.Transcript.Lines[3].Text);
+Assert.DoesNotContain(a.Transcript.Lines, line => line.Draft);
+Assert.Contains(a.Transcript.Inspector, row => row.Contains("in 42 / out 18"));
+Assert.All(a.Transcript.Inspector, row => Assert.StartsWith("REPLAY", row));
+Assert.DoesNotContain(a.Transcript.Inspector, row => row.Contains("Orchid"));
+var original = a.Transcript.Lines.Select(line => line.Text).ToArray();
+await chat.ShutdownAsync();
+
+var restarted = await StartAsync();
+Assert.Equal(2, restarted.Discussions.Count);
+var restored = restarted.Discussions.Single(item => item.SessionId == a.SessionId);
+var other = restarted.Discussions.Single(item => item.SessionId == b.SessionId);
+restarted.Current = restored;
+Assert.Equal("Orchid", restored.Name);
+Assert.Equal(original, restored.Transcript.Lines.Select(line => line.Text));
+Assert.Equal(5, restored.Transcript.Inspector.Count);
+Assert.All(restored.Transcript.Inspector, row => Assert.Contains("history", row));
+restarted.Current = other;
+Assert.Equal(2, other.Transcript.Lines.Count);
+restarted.Current = restored;
+Assert.Equal(original, restored.Transcript.Lines.Select(line => line.Text));

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="384" viewBox="0 0 1040 384">
+  <title>Work calendar and unread mail in Athena's offline demo</title>
+  <desc>Orchid review from 09:30 to 10:00 overlaps Launch check-in from 09:45 to 10:15. The unread thread W-23 explains the change.</desc>
+  <rect width="1040" height="384" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" font-size="27" fill="#FFF">
+    <text x="34" y="47" font-weight="600">Work / Tomorrow</text>
+    <text x="1006" y="47" text-anchor="end" fill="#FFD576" font-size="23">OFFLINE REPLAY</text>
+    <rect x="530" y="105" width="210" height="124" fill="#FFD576" opacity=".16"/>
+    <path d="M320 105V229 M950 105V229" stroke="#718498" stroke-width="2"/>
+    <path d="M530 105V229 M740 105V229" stroke="#FFD576" stroke-width="2" stroke-dasharray="6 4"/>
+    <g font-family="Consolas, monospace" text-anchor="middle">
+      <text x="320" y="91">09:30</text>
+      <text x="530" y="91" fill="#FFD576">09:45</text>
+      <text x="740" y="91" fill="#FFD576">10:00</text>
+      <text x="950" y="91">10:15</text>
+    </g>
+    <text x="34" y="147">Orchid review</text>
+    <text x="34" y="211">Launch check-in</text>
+    <rect x="320" y="119" width="420" height="34" rx="5" fill="#58CEBE"/>
+    <rect x="530" y="183" width="420" height="34" rx="5" fill="#58CEBE"/>
+    <path d="M530 119H740V153H530Z M530 183H740V217H530Z" fill="#FFD576"/>
+    <text x="635" y="263" text-anchor="middle" fill="#FFD576">15 minutes</text>
+    <path d="M34 286H1006" stroke="#52677A"/>
+    <text x="34" y="324" font-weight="600" fill="#58CEBE">[W-23] Launch check-in moved</text>
+    <text x="34" y="361" font-size="25">Launch check-in moved to 09:45 tomorrow. Sam can cover the first 15 minutes.</text>
+  </g>
+</svg>

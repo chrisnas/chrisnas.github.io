@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="348" viewBox="0 0 1080 348">
+  <title>Two different Stop buttons in Athena</title>
+  <desc>Excerpts from the replay test with a simulated speaker. Stopping playback leaves the chat busy. Stopping the chat turn leaves the reading task pending.</desc>
+  <rect width="1080" height="348" rx="14" fill="#182D42"/>
+  <g font-family="Segoe UI, sans-serif" fill="white" font-size="27" font-weight="600">
+    <text x="36" y="49">ReplayTests.cs</text>
+    <text x="1044" y="49" text-anchor="end" fill="#FFD576" font-size="23">SIMULATED AUDIO</text>
+    <path d="M36 73H1044 M36 205H1044" stroke="#587085"/>
+    <text x="36" y="128">Stop playback</text>
+    <text x="36" y="259">Stop chat turn</text>
+  </g>
+  <g fill="#FFFFFF" font-family="Consolas, 'Courier New', monospace" font-size="28">
+    <text x="325" y="112">desk.StopPlayback();</text>
+    <text x="325" y="149">await reading;</text>
+    <text x="325" y="186" fill="#58CEBE">Assert.True(current.Busy);</text>
+    <text x="325" y="245">await current.StopAsync();</text>
+    <text x="325" y="282">Assert.Equal("Stopped", current.Status);</text>
+    <text x="325" y="319" fill="#58CEBE">Assert.False(reading.IsCompleted);</text>
+  </g>
+</svg>

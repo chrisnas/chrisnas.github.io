@@ -1,0 +1,3 @@
+{"type":"session.compaction_start","data":{"compactionAttemptId":"demo-006"}}
+{"type":"session.compaction_summarized","data":{"compactionAttemptId":"demo-006","execution":"background","outcome":"succeeded","success":true,"applyPending":true}}
+{"type":"session.compaction_complete","data":{"compactionAttemptId":"demo-006","success":true,"messagesRemoved":4,"preCompactionMessagesLength":6,"summaryContent":"The team discussed the Orchid mock-up and the launch conflict."}}
