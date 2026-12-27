@@ -12,6 +12,8 @@ cover:
 
 At the end of the [previous post](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), I was still missing my icon to start a discussion with Copilot. I now have my owl (one click is enough after all).
 
+This post keeps the default Copilot inference path so that I can focus on WPF streaming and cancellation. If you want to change the model provider without replacing the Copilot runtime, see the [provider interlude](/posts/2026-12-27_athena-llm-providers/).
+
 Now suppose I ask Athena to suggest twenty questions for my design review. After reading the first two, I already know which one I’m going to ask. With the console application of the previous post, by the time I can read the first question, Copilot is done generating the twenty questions. Not much point in adding a Stop button!
 
 I would like to start reading the answer as soon as the first few words are available, interrupt Copilot and ask another question. Follow me into the C# code of a Windows Presentation Foundation (WPF) application to see how to implement this scenario.
