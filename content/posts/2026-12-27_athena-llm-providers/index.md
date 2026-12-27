@@ -76,6 +76,7 @@ internal sealed record AthenaModelConfiguration
     public string Provider { get; init; } = "github";
     public string Model { get; init; } = "auto";
     public string? Endpoint { get; init; }
+    public string? WireApi { get; init; } // completions or responses for OpenAI-compatible endpoints
 }
 ```
 
@@ -88,6 +89,7 @@ For the first experiment, I use environment variables:
 | `ATHENA_PROVIDER` | `github`, `openai`, `anthropic`, `ollama` or `foundry-local` | `ollama` |
 | `ATHENA_MODEL` | Model ID understood by the selected provider | `llama3.1` |
 | `ATHENA_ENDPOINT` | Optional endpoint override | `http://localhost:11434/v1` |
+| `ATHENA_WIRE_API` | OpenAI-compatible protocol: `completions` or `responses` | `responses` when supported by the selected endpoint |
 | `OPENAI_API_KEY` | OpenAI credential, when selected | supplied outside the process |
 | `ANTHROPIC_API_KEY` | Anthropic credential, when selected | supplied outside the process |
 
@@ -141,6 +143,7 @@ static SessionInferenceOptions? CreateInferenceOptions(
                 Name = "byok",
                 Type = type,
                 BaseUrl = configuration.Endpoint!,
+                WireApi = configuration.Provider == "anthropic" ? null : configuration.WireApi,
                 ApiKey = configuration.ApiKey
             }
         ]
@@ -149,11 +152,11 @@ static SessionInferenceOptions? CreateInferenceOptions(
 #pragma warning restore MCPSDK001
 ```
 
-For an OpenAI-compatible provider, `Type = "openai"`. Anthropic uses `Type = "anthropic"` and its own Messages API. Ollama and Foundry Local expose OpenAI-compatible endpoints, so they use the OpenAI provider type even though their model inference is local.
+For an OpenAI-compatible provider, `Type = "openai"`. `WireApi` selects `completions` (the SDK default) or `responses` when supported by that endpoint. Anthropic uses `Type = "anthropic"` and its own Messages API, so the OpenAI `WireApi` setting does not apply. Ollama and Foundry Local expose OpenAI-compatible endpoints, so they use the OpenAI provider type even though their model inference is local.
 
 ## Remote BYOK: OpenAI or Anthropic
 
-For OpenAI, a typical endpoint is `https://api.openai.com/v1`. Set `ATHENA_PROVIDER=openai`, choose an actual model ID in `ATHENA_MODEL`, and provide `OPENAI_API_KEY` through a secure environment or credential manager.
+For OpenAI, a typical endpoint is `https://api.openai.com/v1`. Set `ATHENA_PROVIDER=openai`, choose an actual model ID in `ATHENA_MODEL`, and provide `OPENAI_API_KEY` through a secure environment or credential manager. If the deployment expects the Responses API, set `ATHENA_WIRE_API=responses`; otherwise the SDK defaults to Chat Completions.
 
 For Anthropic, use `ATHENA_PROVIDER=anthropic`, an explicit Claude model ID and `ANTHROPIC_API_KEY`. The endpoint is normally `https://api.anthropic.com`. The SDK chooses the Anthropic wire protocol from the provider type; this is not an OpenAI-compatible request.
 
