@@ -164,6 +164,16 @@ I compiled [the complete example](Program.cs) with .NET 10 and version 2.0.15 of
 
 <!-- Pending publication: link to docs/CopilotSDK.html#empty-desktop once the guide is public. -->
 
+### Where does Copilot get its intelligence?
+
+There is one more distinction worth making before building the desktop application. **Athena and the Copilot runtime can run on my Windows machine without the language model running there.** The runtime is the agent loop: it receives the prompt, decides whether to call a tool, processes the result and produces the answer. In the default configuration, inference is provided by GitHub Copilot over the network.
+
+The SDK also supports *bring your own key* (BYOK). I can keep the same Copilot runtime and session API while routing inference to an OpenAI-compatible endpoint, Anthropic, Ollama or Microsoft Foundry Local. In that case the provider may be remote (and billed by that provider) or local (for example, an Ollama server on my PC). The runtime location and the model location are two independent choices.
+
+This is not a new `ILLMProvider` abstraction in Athena. Version 2.0.15 of the SDK already exposes named inference providers at session creation. There are a few important differences: `Model = "auto"` belongs to the Copilot model-selection path; BYOK needs an explicit model ID. BYOK also disables Copilot model inference for that session with `GitHub.Capi.Enabled = false`. GitHub identity and model inference are separate concerns.
+
+I’ll keep this first program focused on tool calling. The provider experiment, including the C# configuration and the local-versus-remote choices, has its own [interlude: Which LLM should Athena talk to?](/posts/2026-12-27_athena-llm-providers/).
+
 ### Next step…
 
 I still don’t have my icon! In the next post, let’s build a Windows desktop application with Windows Presentation Foundation (WPF). How do I start displaying the answer as Copilot generates the text and, more important, how do I stop Copilot if I’m no longer interested in the answer?
