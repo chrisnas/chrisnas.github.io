@@ -32,6 +32,7 @@ This post is about how to use them safely to provide valuable additional details
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
 8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 There is a temptation here that I want to reject up front. Once you discover that the harness writes a rich transcript, you could throw the hooks away and just parse the file. I did not do that, and this post is largely about why.
 
@@ -485,6 +486,7 @@ That is where the live-observation arc ends. These first five posts follow a hoo
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
 - [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)
 - [Cursor transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Cursor.md)
 - [Claude transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Claude.md)
 - [Copilot transcript extraction contract](https://github.com/chrisnas/HarnessSpy/blob/main/docs/Transcripts_Copilot.md)

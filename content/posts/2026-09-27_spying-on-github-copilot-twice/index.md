@@ -26,6 +26,7 @@ This is the fourth post in the series:
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
 8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 
 
@@ -396,6 +397,7 @@ GitHub Copilot taught me that a provider name is not a unique observability cont
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
 - [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)
 - [HarnessSpy source code](https://github.com/chrisnas/HarnessSpy)
 - [GitHub Copilot hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference)
 - [VS Code agent hooks reference](https://code.visualstudio.com/docs/agents/reference/hooks-reference)

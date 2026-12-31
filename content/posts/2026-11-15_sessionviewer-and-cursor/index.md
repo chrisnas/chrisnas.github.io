@@ -29,6 +29,7 @@ This is the sixth post in the series, and the first of three about local history
 6. **SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans** (this post)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
 8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 ## Where Cursor keeps the evidence
 
@@ -320,7 +321,7 @@ The reconstruction work now needs three deliberately different tools:
 - **CursorDBNavigator** answers “why does this interpretation exist?” It exposes the Cursor SQLite rows, keys, relations, reconstruction rules and source evidence behind one result.
 - **Cursor Session Explorer** answers “how do I find or reopen this session inside Cursor?” It emphasizes navigation rather than a complete event timeline.
 
-This work also led me to build **Cursor Session Explorer**, a Windows-first extension that runs inside Cursor but this will probably be the topics of another post.
+In [Part 9](/posts/2026-12-31_cursor-session-explorer/), I explain how Cursor Session Explorer finds an open workspace and why switching to its window is different from resuming a particular Composer.
 
 ## What remains uncertain
 
@@ -362,3 +363,4 @@ The [next post](/posts/2026-11-22_sessionviewer-and-claude-code/) applies the sa
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
 - [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)

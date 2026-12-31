@@ -25,6 +25,7 @@ This is the eighth post in the HarnessSpy series:
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
 8. **SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans** (this post)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 This article covers **Copilot CLI local history**. [Part 4](/posts/2026-09-27_spying-on-github-copilot-twice/) covered hooks (callbacks triggered while the agent runs) in both Copilot CLI and VS Code. SessionViewer does not need those hooks and does not read VS Code Copilot Chat history. The records described here come from Copilot CLI 1.0.86 to 1.0.119: later versions may differ.
 
@@ -262,7 +263,9 @@ The Copilot catalog has clear boundaries:
 
 Copilot CLI history looks like a conversation only after SessionViewer connects related records across the log. Two user interactions can reuse the same `turnId`, and a later permission or result record can belong to a tool call requested much earlier. The IDs and the order of the records tell us what can be joined.
 
-Across these eight posts, I kept running into the same question: what does this source actually prove? Hooks show what happened while the agent was running. Transcript rows, databases, workspace metadata and plan files show what survived. HarnessSpy keeps the source visible so you can tell the difference.
+Across the first eight posts, I kept running into the same question: what does this source actually prove? Hooks show what happened while the agent was running. Transcript rows, databases, workspace metadata and plan files show what survived. HarnessSpy keeps the source visible so you can tell the difference.
+
+Once I found an old conversation in SessionViewer, I wanted to continue it. In the [final post](/posts/2026-12-31_cursor-session-explorer/), I go back to Cursor and build an extension to answer a practical question: which window has that conversation open?
 
 ## References
 
@@ -278,3 +281,4 @@ Across these eight posts, I kept running into the same question: what does this 
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)

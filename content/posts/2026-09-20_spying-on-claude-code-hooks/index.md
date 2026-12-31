@@ -28,6 +28,7 @@ This is the third post in a multi-part series:
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. [SessionViewer and Claude Code: transcripts, subagents, usage and plans](/posts/2026-11-22_sessionviewer-and-claude-code/)
 8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 Claude reuses the same architecture introduced in the first two posts: one short-lived console hook forwards observations to the long-lived WPF viewer. I will not repeat the stdin, named-pipe and envelope mechanics here.
 
@@ -390,6 +391,7 @@ The [next post](/posts/2026-09-27_spying-on-github-copilot-twice/) turns to GitH
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 7: SessionViewer and Claude Code](/posts/2026-11-22_sessionviewer-and-claude-code/)
 - [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)
 - [HarnessSpy source code](https://github.com/chrisnas/HarnessSpy)
 - [Claude Code hooks reference](https://code.claude.com/docs/en/hooks)
 - [Claude Code hooks guide](https://code.claude.com/docs/en/hooks-guide)

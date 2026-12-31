@@ -27,6 +27,7 @@ This is the seventh post in the series:
 6. [SessionViewer and Cursor: reconstructing history from JSONL, SQLite and plans](/posts/2026-11-15_sessionviewer-and-cursor/)
 7. **SessionViewer and Claude Code: transcripts, subagents, usage and plans** (this post)
 8. [SessionViewer and Copilot CLI: decoding events.jsonl, turns, usage and plans](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+9. [Building Cursor Session Explorer: how to jump from one Cursor instance to another](/posts/2026-12-31_cursor-session-explorer/)
 
 I will not repeat all the shared SessionViewer machinery from Post 6. The selected harnesses in the UI control which providers are scanned and cached. Scanning happens at startup or after **Refresh**, **Force full refresh**, or enabling a provider; there is no file watcher, periodic scan or process probe. This post starts with Claude Code's files.
 
@@ -281,7 +282,7 @@ Claude's local history is best understood as a set of cooperating files:
 4. **Subagent files improve coverage without guaranteeing completeness.**
 5. **Plan *slug* filenames are not tied to a workspace, but transcript evidence can bind them to sessions.**
 
-The [final post](/posts/2026-12-12_sessionviewer-and-copilot-cli/) turns to Copilot CLI. Its `events.jsonl` is not primarily a chat transcript: it is a broad event stream where one user interaction can contain several model cycles, and the next interaction can reuse the same `turnId` values.
+The [next post](/posts/2026-12-12_sessionviewer-and-copilot-cli/) turns to Copilot CLI. Its `events.jsonl` is not primarily a chat transcript: it is a broad event stream where one user interaction can contain several model cycles, and the next interaction can reuse the same `turnId` values.
 
 ## References
 
@@ -295,3 +296,4 @@ The [final post](/posts/2026-12-12_sessionviewer-and-copilot-cli/) turns to Copi
 - [Part 5: Beyond hooks](/posts/2026-10-09_beyond-hooks-transcript-logs/)
 - [Part 6: SessionViewer and Cursor](/posts/2026-11-15_sessionviewer-and-cursor/)
 - [Part 8: SessionViewer and Copilot CLI](/posts/2026-12-12_sessionviewer-and-copilot-cli/)
+- [Part 9: Cursor Session Explorer](/posts/2026-12-31_cursor-session-explorer/)
