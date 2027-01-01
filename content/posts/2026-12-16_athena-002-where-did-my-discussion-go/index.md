@@ -14,6 +14,8 @@ In the [previous post](/posts/2026-12-16_athena-001-wpf-assistant-in-csharp/), I
 
 Now I would like to select **Exit Athena**, start the application again, click on the owl and get my discussion back. Do I have to save the text of each question and the corresponding answer in a file? And if I do, how am I going to tell Copilot which discussion I’m referring to when I ask “Who owns the follow-up?”
 
+If you tried [changing the model](/posts/2026-12-27_athena-llm-providers/), you might have another question: can I continue the same discussion with a different model? A discussion identifier tells the runtime **which history** I want. A model identifier tells it **which model** I want to answer. Neither is a credential. This version of Athena uses GitHub Copilot or an offline replay. It doesn’t carry over the interlude’s provider settings. To try another provider after restarting, I would have to supply the connection and credentials again and check whether the new model can use that history.
+
 There is another piece of information I would like to get back. Remember the notifications (called events by the Copilot SDK) used to display the answer a few words at a time? Can I get the list of these events too?
 
 ### Let’s have two discussions
@@ -170,4 +172,4 @@ You can download the [C# extracts for saving and reopening a discussion](Restart
 
 ### Next step…
 
-There is still something bothering me. In the [first example](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), a C# function provided the time and the subject of my meeting. Here, the answer is already in a file! How do I get Copilot to call one C# method to retrieve tomorrow’s meetings and another one to look for the corresponding mail?
+There is still something bothering me. In the [console application](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), two C# methods supplied my meetings and mail. Here, the answer is already in a file! In the [next post](/posts/2026-12-16_athena-003-who-is-calling-my-csharp-methods/), let’s put these methods back into Athena and find out who calls them during a replay.

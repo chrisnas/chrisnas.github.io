@@ -16,7 +16,7 @@ Suppose I have a design review tomorrow from 9:30 to 10:00 and somebody moves an
 
 This is exactly the kind of information I would like to get back when asking Athena to prepare me for tomorrow’s meetings. I could spend quite some time looking at my calendar without figuring out that Sam can help me!
 
-In the [previous post](/posts/2026-12-16_athena-002-where-did-my-discussion-go/), the answer was already in a file. This time, I have written two C# methods to retrieve tomorrow’s meetings and my unread mail (both are still fictional). Follow me in the [corresponding C# code](WorkCallbacks.cs.txt) to figure out who calls these methods.
+In the [previous post](/posts/2026-12-16_athena-002-where-did-my-discussion-go/), the answer was already in a file. Remember `read_tomorrow` and `read_unread` in the [console application](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/)? A model could request either tool. I’ve brought both back into the WPF application, this time with a choice of accounts. But if I’m still replaying a file without a model, who calls my methods? Follow me in the [corresponding C# code](WorkCallbacks.cs.txt).
 
 ### Where does the answer come from?
 

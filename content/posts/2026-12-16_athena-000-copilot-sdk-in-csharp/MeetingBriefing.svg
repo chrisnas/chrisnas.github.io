@@ -1,27 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1250" height="396" viewBox="0 0 1250 396">
-  <title>MeetingBriefing.RunAsync in Program.cs</title>
-  <desc>The function supplies the time and subject. Neither appears in the question sent to Copilot.</desc>
+  <title>Who told Copilot about 09:30?</title>
+  <desc>The question contains no time. TomorrowAsync supplies the 09:30 Orchid review. UnreadAsync supplies Mina’s request to bring the revised mock-up. Both have thread ID W-17.</desc>
   <rect width="1250" height="396" rx="10" fill="#1e1e1e"/>
   <path fill="#292929" d="M0 0H1250V64H0z"/>
-  <path fill="#007acc" d="M0 0H200V5H0z"/>
-  <path fill="#1e1e1e" d="M0 5H200V64H0z"/>
-  <g font-family="Consolas, 'Courier New', monospace" font-size="24" fill="#dedede" xml:space="preserve">
-    <text x="29" y="43">Program.cs</text>
-    <text x="232" y="43" fill="#b7b7b7">MeetingBriefing.RunAsync()</text>
-    <g fill="#9d9d9d" text-anchor="end">
-      <text x="64" y="108">28</text>
-      <text x="64" y="148">29</text>
-      <text x="64" y="188">&#x2026;</text>
-      <text x="64" y="228">47</text>
-      <text x="64" y="268">48</text>
-      <text x="64" y="308">49</text>
-      <text x="64" y="348">50</text>
-    </g>
-    <text x="96" y="108"><tspan fill="#69b4fc">var</tspan> <tspan fill="#9cdcfe">meetings</tspan> = <tspan fill="#4ec9b0">CopilotTool</tspan>.<tspan fill="#dcdcaa">DefineTool</tspan>(</text>
-    <text x="154" y="148">() =&gt; <tspan fill="#69b4fc">new</tspan>[] { <tspan fill="#69b4fc">new</tspan> { Time = <tspan fill="#ffbd99">"09:30"</tspan>, Subject = <tspan fill="#ffbd99">"Orchid design review"</tspan> } },</text>
-    <text x="96" y="228"><tspan fill="#69b4fc">var</tspan> <tspan fill="#9cdcfe">reply</tspan> = <tspan fill="#d4a3db">await</tspan> <tspan fill="#9cdcfe">session</tspan>.<tspan fill="#dcdcaa">SendAndWaitAsync</tspan>(</text>
-    <text x="154" y="268"><tspan fill="#ffbd99">"Prepare me for tomorrow&#x2019;s meetings. Use tomorrow_meetings. "</tspan> +</text>
-    <text x="154" y="308"><tspan fill="#ffbd99">"If unavailable, say so instead of inventing a meeting."</tspan>);</text>
-    <text x="96" y="348"><tspan fill="#4ec9b0">Console</tspan>.<tspan fill="#dcdcaa">WriteLine</tspan>(<tspan fill="#9cdcfe">reply</tspan>?.Data.Content ?? <tspan fill="#ffbd99">"No final message."</tspan>);</text>
+  <path fill="#007acc" d="M0 0H410V5H0z"/>
+  <path fill="#1e1e1e" d="M0 5H410V64H0z"/>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="29" fill="#dedede">
+    <text x="32" y="44">FictionalProviders.cs</text>
+    <text x="444" y="44" fill="#b7b7b7">AthenaConsole</text>
+    <text x="36" y="117" font-size="36"><tspan fill="#9cdcfe">Prompt: </tspan>Prepare me for tomorrow’s meetings.</text>
+    <path stroke="#505050" d="M36 148H1214"/>
+    <circle cx="51" cy="196" r="12" fill="#e45b5b"/>
+    <text x="86" y="205" fill="#dcdcaa">TomorrowAsync</text>
+    <text x="126" y="253"><tspan fill="#4ec9b0">W-17</tspan>   <tspan fill="#ffbd99">09:30–10:00</tspan>   Orchid review</text>
+    <circle cx="51" cy="305" r="12" fill="#e45b5b"/>
+    <text x="86" y="314" fill="#dcdcaa">UnreadAsync</text>
+    <text x="126" y="362"><tspan fill="#4ec9b0">W-17</tspan>   <tspan fill="#ffbd99">Mina:</tspan> Bring the revised mock-up.</text>
   </g>
 </svg>

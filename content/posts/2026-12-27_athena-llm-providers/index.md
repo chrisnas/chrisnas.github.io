@@ -1,199 +1,186 @@
 ---
 title: "Athena interlude — Which LLM should I talk to?"
-date: 2026-12-27T14:00:00.000Z
-description: "Keep the Copilot runtime and choose where inference happens: GitHub Copilot, OpenAI, Anthropic, Ollama or Foundry Local."
+date: 2026-12-16T16:00:00.000Z
+description: "Can I keep my C# calendar, mail and permission callbacks and ask a model running on my PC to prepare me for tomorrow’s meetings?"
 tags: ["C#", ".NET", "Microsoft Copilot SDK", "BYOK", "Ollama", "Athena"]
 draft: true
 ---
 
-In the first two posts, Athena used the default Copilot model. The runtime was loaded in the WPF process, and the session selected `Model = "auto"`. That left two questions unanswered:
+I have a confession to make. I spent most of the [previous post](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/) explaining how I got the starting time of my meeting into the answer. I didn’t even tell you **who** answered my question!
 
-- Does loading the Copilot runtime locally mean that the language model is local too?
-- Can I keep the same Copilot SDK application and choose another model provider?
-
-The answer to both is yes: the runtime and inference endpoint are separate choices. This short interlude adds a provider switch to Athena without introducing a second agent framework or a home-grown `ILLMProvider` abstraction.
-
-## First, separate the three locations
-
-There are three different things to keep in mind:
-
-1. **Athena**, the WPF application, runs on my Windows desktop.
-2. **The Copilot runtime**, which manages the agent loop, sessions, tool calls and events, can run in-process or in a separate process.
-3. **Inference**, the model request that generates or reasons about text, can be sent to a remote service or to a local model server.
-
-With `RuntimeConnection.ForInProcess`, the runtime is loaded into Athena. It does not follow that the model is loaded into Athena, or even that it runs on the same machine.
-
-<figure>
-  <pre>
-┌──────────────────── Windows desktop ────────────────────┐
-│  Athena (WPF)                                            │
-│       │                                                  │
-│       ▼                                                  │
-│  Copilot SDK ─── Copilot runtime (in-process)             │
-│       │                                                  │
-└───────┼──────────────────────────────────────────────────┘
-        │ inference request
-        ├──────────────► GitHub Copilot (remote)
-        ├──────────────► OpenAI / Anthropic (remote BYOK)
-        └──────────────► Ollama / Foundry Local (local HTTP)
-  </pre>
-  <figcaption>The runtime orchestrates the session. The provider handles inference. The arrows are not alternative SDKs.</figcaption>
-</figure>
-
-## Four configurations to compare
-
-| Configuration | Session model | Inference destination | GitHub Copilot inference |
-|---|---|---|---|
-| Copilot automatic | `auto` | Copilot-selected model | Enabled |
-| Copilot explicit | e.g. a model ID available to the account | Copilot | Enabled |
-| Remote BYOK | Explicit provider model ID | OpenAI or Anthropic endpoint | Disabled for this session |
-| Local BYOK | Explicit local model ID | Ollama or Foundry Local endpoint | Disabled for this session |
-
-The first two use the regular Copilot inference path. The last two use the SDK's named provider configuration. Do not use `auto` for BYOK: the provider model must be explicit.
-
-## The SDK already has the provider abstraction
-
-In Microsoft Copilot SDK 2.0.15, BYOK is configured on `CreateSessionOptions`, not on `CopilotClientOptions`. The client still owns the runtime connection; the session owns its inference selection.
-
-The relevant C# types are:
-
-- `SessionInferenceOptions`: session-level inference configuration.
-- `NamedProviderConfig`: a named connection, with provider type, endpoint and credentials.
-- `ProviderModelConfig`: optional explicit model registration and metadata.
-- `CreateSessionOptions.Model`: the model selected for this session.
-
-For the simple case in this article, the session's `Model` is the explicit model ID and `DefaultProvider = "byok"` routes that unqualified ID through the named connection. The default provider is a routing choice; it does not select a model for me.
-
-The API is marked experimental in SDK 2.0.15. The example therefore suppresses `MCPSDK001` narrowly around the BYOK configuration. I would not hide this warning project-wide.
-
-## Keep the application configuration small
-
-I do not want the UI to know about HTTP headers, SDK wire formats or provider-specific RPC details. It only needs to know which inference choice the user made. The following record is an **Athena application type**, not a type supplied by the SDK:
+Have another look at [the slide](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/AgentHarness.png). This time, I’m interested in the black rectangle on the left. Here is all the information I gave the Copilot runtime about the Large Language Model (LLM) to use:
 
 ```csharp
-internal sealed record AthenaModelConfiguration
-{
-    public string Provider { get; init; } = "github";
-    public string Model { get; init; } = "auto";
-    public string? Endpoint { get; init; }
-    public string? WireApi { get; init; } // completions or responses for OpenAI-compatible endpoints
+Model = "auto",
+```
+
+Does loading the Copilot runtime in `AthenaConsole.exe` mean that the model is running on my PC? **No.** In my first example I asked GitHub Copilot to pick a model for me, over the network. Can I keep the runtime in my application and have a model running on my PC answer the question instead? **Yes.** Let’s see what I have to change in my C# code.
+
+If you’re happy with GitHub Copilot, you can go straight to [Part 1](/posts/2026-12-16_athena-001-wpf-assistant-in-csharp/). If you want to try only the local model, start with the following setup and jump to the Ollama example. You don’t need to build the previous application.
+
+### What am I going to compare?
+
+Download [AthenaProviders.zip](AthenaProviders.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/e4e3f6868fbc37f516158593cbe35c9d19c7d879/Phase000b-InferenceProviders). Open a Visual Studio Developer PowerShell in the folder containing `Athena.slnx`. I’m using .NET SDK 10.0.403 and Microsoft.Copilot.SDK 2.0.15. The first build needs a network connection to retrieve packages and the native runtime.
+
+```powershell
+dotnet restore Athena.slnx --locked-mode
+dotnet build Athena.slnx -c Release --no-restore
+dotnet test Athena.slnx -c Release --no-build
+```
+
+Suppose I don’t see the call to `UnreadAsync` in the debugger. Did the model decide that I didn’t need my mail? Did it understand how to call a tool? Or did I simply mistype the name of the model?
+
+I’ll start with a less ambitious question. Here are the two PowerShell functions I’m going to use for each experiment. Define them once in the same window:
+
+```powershell
+function Reset-Athena {
+    'ATHENA_PROVIDER','ATHENA_MODEL','ATHENA_ENDPOINT','ATHENA_WIRE_API' |
+        ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
+}
+
+function Test-AthenaRoute {
+    dotnet run --project AthenaConsole -c Release --no-build -- --experiment model "What is two plus two?"
+    if ($LASTEXITCODE -ne 0) { return }
+    dotnet run --project AthenaConsole -c Release --no-build -- --experiment skill "Prepare me for tomorrow's meetings."
 }
 ```
 
-The runtime translates this choice into SDK options when it creates a session. Provider credentials come from the environment or a credential broker, never from the source code or a committed settings file.
+I’ll be disappointed if I don’t get 4 :^) But even if I do, I haven’t tried a single tool yet. The second command starts a **new discussion** with the calendar, the mail, the `meeting-prep` skill and the permission handler of Part 0. Tomorrow is still December 17, 2026. I haven’t changed the contents of either mailbox or calendar between runs.
 
-For the first experiment, I use environment variables:
+Unlike the tests, these commands send questions to a model. Use fictional information only. Tool results can go to the selected service and the runtime can keep a journal under `%LOCALAPPDATA%\Athena\Phase000b-InferenceProviders`. Check your provider’s billing and data handling before running them.
 
-| Variable | Meaning | Example |
-|---|---|---|
-| `ATHENA_PROVIDER` | `github`, `openai`, `anthropic`, `ollama` or `foundry-local` | `ollama` |
-| `ATHENA_MODEL` | Model ID understood by the selected provider | `llama3.1` |
-| `ATHENA_ENDPOINT` | Optional endpoint override | `http://localhost:11434/v1` |
-| `ATHENA_WIRE_API` | OpenAI-compatible protocol: `completions` or `responses` | `responses` when supported by the selected endpoint |
-| `OPENAI_API_KEY` | OpenAI credential, when selected | supplied outside the process |
-| `ANTHROPIC_API_KEY` | Anthropic credential, when selected | supplied outside the process |
+### Which model did I pick?
 
-With no `ATHENA_PROVIDER`, Athena keeps the existing Copilot behavior. `ATHENA_MODEL` can select an explicit Copilot model instead of `auto`. For BYOK, the model must be specified.
+For the first two experiments, sign in outside Athena with a GitHub account that has access to Copilot. Start with:
 
-## One session, different inference backends
+```powershell
+Reset-Athena
+Test-AthenaRoute
+```
 
-Here is the core of the session creation code. The provider configuration is supplied only for BYOK. The existing `Tools`, `Events` and `Permissions` settings remain session settings, independent of the inference endpoint.
+Here is what to look for at startup if the runtime starts and finds your sign-in:
+
+```text
+Runtime: Ready (in-process)
+Requested inference: GitHub Copilot / auto
+GitHub: Signed in
+```
+
+I picked the word **Requested** on purpose. `PingAsync` tells me that the local runtime answers. `GetAuthStatusAsync` tells me about my identity. And `auto` tells me what I **asked** for, not the name of the model that answered.
+
+How do I find the model names I can specify? In `MeetingBriefing.RunAsync`, look for:
 
 ```csharp
-var options = new CreateSessionOptions
-{
-    Model = configuration.Model,
-    GitHub = configuration.Provider == "github"
-        ? null
-        : new SessionGitHubOptions
-        {
-            Capi = new CapiSessionOptions { Enabled = false }
-        },
-    Inference = CreateInferenceOptions(configuration),
-    Tools = new SessionToolOptions { AvailableTools = [] },
-    Events = new SessionEventOptions { Streaming = true }
-};
+foreach (var id in runtime.EnabledModels(await client.ListModelsAsync()))
+    Console.WriteLine(id);
+```
 
+`ListModelsAsync` gives me the Copilot catalog. `EnabledModels` removes entries explicitly disabled by policy, empty identifiers and duplicates. Pick an explicit ID from your list, not `auto` or a display name:
+
+```powershell
+Reset-Athena
+dotnet run --project AthenaConsole -c Release --no-build -- --list-models
+$env:ATHENA_MODEL = Read-Host "Copilot model ID"
+Test-AthenaRoute
+```
+
+The second line of the diagnostic should now end with your ID. Even if it starts with `gpt`, I haven’t given Athena an OpenAI API key. I’m still using **GitHub Copilot** for inference, the execution of the model.
+
+### What if I already have an OpenAI account?
+
+I now want to send the requests directly to OpenAI. This is called *Bring Your Own Key* (BYOK). Changing the model name alone won’t do it.
+
+Open `MeetingBriefing.cs`. In both runs, I create the session as follows:
+
+```csharp
+var options = CreateOptions();
+runtime.ConfigureInference(options, model);
 await using var session = await client.CreateSessionAsync(options);
 ```
 
-The important line is `Capi.Enabled = false`. It disables Copilot model inference for this session. It does not mean that the Copilot runtime disappears, nor does it mean that GitHub identity and every GitHub-related capability are globally disabled. Authentication for a provider is a separate concern.
-
-The following factory shows the basic mapping. It deliberately keeps the endpoint and key outside the code:
+`CreateOptions` still sets up my experiment. Open `CopilotRuntime.Inference.cs` and have a look at the beginning of `ConfigureInference`:
 
 ```csharp
-#pragma warning disable MCPSDK001 // BYOK provider configuration is experimental.
-static SessionInferenceOptions? CreateInferenceOptions(
-    AthenaModelConfiguration configuration)
-{
-    if (configuration.Provider == "github")
-        return null;
-
-    var type = configuration.Provider == "anthropic"
-        ? "anthropic"
-        : "openai";
-
-    return new SessionInferenceOptions
-    {
-        DefaultProvider = "byok",
-        Providers =
-        [
-            new NamedProviderConfig
-            {
-                Name = "byok",
-                Type = type,
-                BaseUrl = configuration.Endpoint!,
-                WireApi = configuration.Provider == "anthropic" ? null : configuration.WireApi,
-                ApiKey = configuration.ApiKey
-            }
-        ]
-    };
-}
-#pragma warning restore MCPSDK001
+options.Model = model.Model;
+if (!model.IsByok)
+    return;
 ```
 
-For an OpenAI-compatible provider, `Type = "openai"`. `WireApi` selects `completions` (the SDK default) or `responses` when supported by that endpoint. Anthropic uses `Type = "anthropic"` and its own Messages API, so the OpenAI `WireApi` setting does not apply. Ollama and Foundry Local expose OpenAI-compatible endpoints, so they use the OpenAI provider type even though their model inference is local.
+That’s all we did for the first two runs! Remember `SessionOptionsBase` in ILSpy? `GitHub` and `Inference` are already initialized. Assigning `null` to them is **not** equivalent to leaving them alone. In version 2.0.15, the client uses these objects while [creating the session](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L1268).
 
-## Remote BYOK: OpenAI or Anthropic
+Here is the rest of the method, omitting the two `#pragma` directives around the experimental API:
 
-For OpenAI, a typical endpoint is `https://api.openai.com/v1`. Set `ATHENA_PROVIDER=openai`, choose an actual model ID in `ATHENA_MODEL`, and provide `OPENAI_API_KEY` through a secure environment or credential manager. If the deployment expects the Responses API, set `ATHENA_WIRE_API=responses`; otherwise the SDK defaults to Chat Completions.
+```csharp
+options.GitHub.Capi = new CapiSessionOptions { Enabled = false };
+options.Inference.DefaultProvider = "byok";
+options.Inference.Providers =
+[
+    new NamedProviderConfig
+    {
+        Name = "byok",
+        Type = model.Provider == "anthropic" ? "anthropic" : "openai",
+        ModelProvider = model.Provider == "foundry-local" ? "foundry_local" : model.Provider,
+        BaseUrl = model.Endpoint ?? throw new AthenaConfigurationException("Missing BYOK endpoint."),
+        WireApi = model.WireApi,
+        ApiKey = model.ApiKey
+    }
+];
+```
 
-For Anthropic, use `ATHENA_PROVIDER=anthropic`, an explicit Claude model ID and `ANTHROPIC_API_KEY`. The endpoint is normally `https://api.anthropic.com`. The SDK chooses the Anthropic wire protocol from the provider type; this is not an OpenAI-compatible request.
+Why did I type `"byok"` twice? I gave a **name** to a connection and asked the runtime to use that connection when I give it a model ID without a provider prefix. `DefaultProvider` doesn’t choose the model. Athena requires an explicit model ID for BYOK. `Capi.Enabled = false` disables GitHub Copilot inference for this session. It doesn’t unload the runtime or switch off every GitHub service.
 
-The model ID must be understood by the provider. A model available through Copilot is not automatically available through an OpenAI or Anthropic API key. Billing, quotas, rate limits and data handling are those of the selected provider, not the GitHub Copilot premium-request allowance.
+`AthenaModelConfiguration` is my class, not an SDK class. It translates the environment variables into choices I can validate before starting. For OpenAI, arrange for `OPENAI_API_KEY` to be supplied through your private environment. Don’t paste the key into the program or a command you’ll share. Pick an ID available to your **API account** that supports Chat Completions.
 
-## Local BYOK: Ollama or Foundry Local
+```powershell
+Reset-Athena
+$env:ATHENA_PROVIDER = 'openai'
+$env:ATHENA_MODEL = Read-Host "OpenAI API model ID"
+Test-AthenaRoute
+```
 
-Ollama's OpenAI-compatible endpoint is commonly `http://localhost:11434/v1`. No API key is normally needed for a local Ollama instance. Set `ATHENA_PROVIDER=ollama`, `ATHENA_MODEL` to a model actually installed in Ollama, and optionally override `ATHENA_ENDPOINT`.
+Check for `https://api.openai.com/v1`, `completions` and `GitHub: Not required (BYOK)`. The request is billed to the provider account. For a model requiring the Responses API, set `$env:ATHENA_WIRE_API = 'responses'` before calling `Test-AthenaRoute`. This specifies the format of the request, not a different model. Check the provider’s usage records to corroborate the destination.
 
-Foundry Local also exposes an OpenAI-compatible API, but its service port is dynamic. Start a model and inspect `foundry service status`; do not hard-code a port copied from another machine or session. Set `ATHENA_PROVIDER=foundry-local`, `ATHENA_MODEL` to the installed model identifier and `ATHENA_ENDPOINT` to the active local endpoint.
+### Why does my local model have an OpenAI configuration?
 
-Local inference removes the remote model request from the path; it does not remove the Copilot runtime. It also does not guarantee that the model supports every capability used by an agent. Tool calling, structured output, context limits, vision and streaming can vary by model and provider. Test the exact model and runtime combination.
+Start [Ollama](https://ollama.com/) on your PC and install a local model that supports tool calling. Use the complete name, including the tag, returned by `ollama list`:
 
-## What changes in Athena's diagnostics?
+```powershell
+Reset-Athena
+ollama list
+$env:ATHENA_PROVIDER = 'ollama'
+$env:ATHENA_MODEL = Read-Host "Installed model tag"
+Test-AthenaRoute
+```
 
-The existing UI displays two separate states:
+Set a breakpoint on the call to `CreateSessionAsync`. You should see `Type = "openai"`, `ModelProvider = "ollama"`, `BaseUrl = "http://localhost:11434/v1"` and no API key. So much for bringing my own key!
 
-- **Runtime**: did the local Copilot runtime start and answer its readiness ping?
-- **Copilot sign-in**: is the GitHub identity available when using Copilot inference?
+`openai` describes the API understood by the server. Look at **BaseUrl** to see where the runtime will send the request. This time the server is a separate process on my PC. The Copilot runtime is still in `AthenaConsole.exe`. Check the local server log while submitting the question. Local inference doesn’t prove that every component of an application is offline.
 
-I would add a third line: **Inference: provider / model / endpoint**. For BYOK, GitHub sign-in is not the gate for model inference, so the UI should say “Not required (BYOK)” rather than “Signed out”. The endpoint is useful diagnostic information, but never display the API key or bearer token.
+Notice that I didn’t use `--list-models`. Why would I ask GitHub which models I installed on my PC?
 
-A runtime ping is still not a model health check. The first actual turn is what proves that the configured endpoint, credential, model ID and wire protocol work together.
+### Did I get the same assistant?
 
-## Copilot SDK plus Anthropic is not MAF plus Anthropic
+Compare the lines numbered 2, 4, 5 and 6 in `HarnessTrace` before reading the answer:
 
-These are two different architectural choices:
+* Did the runtime **discover** `meeting-prep`? Did you see `SkillInvokedEvent`?
+* Did the model request `read_tomorrow` and `read_unread`? Follow each `ToolCallId`. Did my C# methods run? Was either read unavailable?
+* Did the answer identify the overlap from 09:45 to 10:00? Did it associate Mina’s revised mock-up with W-17 and Sam’s offer to cover those 15 minutes with W-23?
+* Did Athena claim to have moved a meeting? If so, I’d like to know which one of my two **read-only** methods she used!
 
-- **Copilot SDK + Anthropic BYOK** keeps the Copilot runtime, session lifecycle, tool execution, events and permission hooks. Only the inference connection changes.
-- **Microsoft Agent Framework + Anthropic** uses MAF's agent abstractions and orchestration. That is a different integration layer, not a provider switch inside the Copilot SDK.
+If a call is missing, try `--experiment mail` without the skill or `--experiment denied` with mail refused. A model might not ask for a tool at all. That’s different from asking for it and getting an error. The order of the calls can vary, even between two runs with the same model.
 
-There is an important version caveat. The Microsoft Copilot SDK 2.0.15 integration documentation says that the .NET and Python MAF adapters are not yet compatible with SDK V2; the .NET adapter depends on the legacy `GitHub.Copilot.SDK` package. Do not install that adapter alongside `Microsoft.Copilot.SDK 2.0.15`. The comparison is architectural for now; this post does not pretend to provide a working V2 MAF adapter.
+The tests in the ZIP check the configuration, permission decisions, synthetic events and local skill catalog. They don’t establish how any live model performed. A server can understand the HTTP request and still have trouble with tool calls or structured arguments.
 
-## What I am not changing
+### And the other providers?
 
-I am not changing the meaning of `IChatRuntime.SendAsync`, the WPF streaming path or the Stop/Abort lifecycle. Nor am I introducing a generic provider interface that duplicates the SDK's `SessionInferenceOptions`. Athena's small configuration record translates user intent into the SDK's native configuration.
+For **Anthropic**, select `anthropic`, supply `ANTHROPIC_API_KEY` privately and choose a Claude API model. Leave `ATHENA_WIRE_API` unset. The SDK uses the native Messages API at `https://api.anthropic.com`.
 
-This first implementation keeps `Mode = Empty` and `AvailableTools = []`. That is intentional: it isolates model selection from tool permissions and external side effects. Later lessons can reuse the same provider selection when tools are enabled.
+For **Foundry Local**, load a model and run `foundry service status`. Select `foundry-local`, set `ATHENA_MODEL` to the loaded model ID and `ATHENA_ENDPOINT` to the current loopback base URL including `/v1`. The port can change. This is why I reset all four variables before each experiment. Never send a provider key to an endpoint you don’t trust.
 
-The runtime and inference endpoint can now be changed independently. Next, I can return to the session, tools and permission story without confusing “where the agent loop runs” with “which model answers it”.
+**Microsoft Foundry in Azure** is a separate remote deployment. The [SDK’s BYOK guide](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/docs/auth/byok.md) also describes OpenAI-compatible servers. A compatible vLLM or LiteLLM deployment is another possibility. These are not additional presets in this download.
+
+Using Anthropic here changes the service behind the rectangle on the left. It doesn’t change who coordinates the discussion. In [Part 11](/posts/2026-12-17_athena-011-resuming-a-workflow/), I’ll use Microsoft Agent Framework to resume a workflow waiting for my approval. The [SDK warning](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/docs/integrations/microsoft-agent-framework.md) refers to the legacy `Microsoft.Agents.AI.GitHub.Copilot` adapter. A separate test with the `Microsoft.Agents.AI.Copilot` preview round-trips a signed-out session identifier, not a live inference request.
+
+### Next step…
+
+Leave your favorite configuration in this PowerShell window or call `Reset-Athena` to go back to GitHub Copilot. I still have to wait for `SendAndWaitAsync` to return before I can read my answer. Suppose I ask for twenty questions and, after reading the first two, I’ve had enough? Time to [give Athena a window and a Stop button](/posts/2026-12-16_athena-001-wpf-assistant-in-csharp/).
