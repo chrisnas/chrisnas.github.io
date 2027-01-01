@@ -353,7 +353,9 @@ There’s one more case. Suppose I **do** hit the breakpoint but the mail server
 
 For one thing, I still have to read my **own** calendar and mail. Installing a NuGet package didn’t give me access to Outlook. And even if both breakpoints are hit, I’d check the answer against the two return values. Sam offered to help. Where did you see that I accepted his offer, let alone moved the meeting?
 
-At this point, I have two questions:
+Before writing the Windows application, I have two more questions about [the slide](AgentHarness.png). You can try either experiment independently:
 
-* [Which model is behind the black rectangle on the left?](/posts/2026-12-27_athena-llm-providers/) If you’re interested in changing the model, let’s keep the console application for one more experiment.
-* [I still don’t have my owl!](/posts/2026-12-16_athena-001-wpf-assistant-in-csharp/) If you’re happy with GitHub Copilot, go straight to Part 1. Let’s build the Windows application, start displaying the answer before it’s complete and, more important, add a Stop button!
+* [Where is the Copilot runtime running?](/posts/2026-12-16_athena-runtime-hosting/) I told you that the harness on the right was running in my process. So why did the build put `copilot-runtime.exe` next to a native DLL? Let’s find out without asking a model anything.
+* [Which model is behind the black rectangle on the left?](/posts/2026-12-27_athena-llm-providers/) Can I keep my calendar and mail functions and have a model running on my PC answer the question?
+
+[I still don’t have my owl!](/posts/2026-12-16_athena-001-wpf-assistant-in-csharp/) If you’d like to start displaying the answer before it’s complete and, more important, add a Stop button, go straight to Part 1.

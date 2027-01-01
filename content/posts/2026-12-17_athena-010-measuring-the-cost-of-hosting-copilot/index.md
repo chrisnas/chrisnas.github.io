@@ -30,7 +30,7 @@ Runtime = Host == Hosting.InProcess
     : RuntimeConnection.ForSpawnedStdio(baseDirectory: Home),
 ```
 
-In the first case, the SDK loads a native library in the process creating the **CopilotClient**. In the second case, the SDK starts another process and communicates with this process via its standard input and output (hence the *stdio* suffix).
+Remember [the two pings in the console application](/posts/2026-12-16_athena-runtime-hosting/)? In the first case, the SDK loads a native library in the process creating the **CopilotClient**. In the second case, the SDK starts another process and communicates with it via its standard input and output (hence the *stdio* suffix). Both use JSON-RPC. The duration of an individual `ping` in that trace didn’t include starting the runtime. This time I want to include it and account for **both** processes.
 
 Suppose I make the two calls one after the other in the process displaying my windows. How do I know how much memory is still used by the first experiment when I start the second one?
 

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 416" width="1080" height="416" role="img" aria-labelledby="title desc">
+  <title id="title">Which process answers the ping?</title>
+  <desc id="desc">Two Windows probes. In the first, AthenaConsole PID 67288 loads copilot_runtime.dll. In the second, AthenaConsole PID 18288 talks over pipes to its child copilot-runtime.exe PID 29488, which loads runtime.node.</desc>
+  <rect width="1080" height="416" rx="14" fill="#14283c"/>
+  <g font-family="Segoe UI, sans-serif" font-size="24" fill="#fff">
+    <text x="36" y="45" font-size="29" font-weight="600">In-process</text>
+    <text x="36" y="241" font-size="29" font-weight="600">Out-of-process (stdio)</text>
+    <g stroke="#6edfc5" stroke-width="2.5" fill="#203c53">
+      <rect x="36" y="66" width="1008" height="110" rx="10"/>
+      <rect x="36" y="262" width="396" height="110" rx="10"/>
+      <rect x="648" y="262" width="396" height="110" rx="10"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="234" y="107">AthenaConsole.exe</text>
+      <text x="234" y="303">AthenaConsole.exe</text>
+      <text x="846" y="303">copilot-runtime.exe</text>
+      <g font-size="22" fill="#c8dceb">
+        <text x="234" y="147">PID 67288 &#183; .NET SDK client</text>
+        <text x="234" y="343">PID 18288 &#183; .NET SDK client</text>
+        <text x="846" y="343">PID 29488 &#183; runtime.node</text>
+        <text x="846" y="147">Same PID &#183; native runtime</text>
+      </g>
+      <text x="846" y="107" font-family="Consolas, monospace">copilot_runtime.dll</text>
+      <g fill="#ffda91" font-family="Consolas, monospace">
+        <text x="540" y="105">JSON-RPC</text>
+        <text x="540" y="301">JSON-RPC</text>
+        <text x="540" y="153" font-size="20">callbacks</text>
+        <text x="540" y="349" font-size="20">pipes</text>
+      </g>
+    </g>
+    <path d="M456 120H624 M467 112L456 120 467 128 M613 112L624 120 613 128 M456 316H624 M467 308L456 316 467 324 M613 308L624 316 613 324" stroke="#ffda91" stroke-width="3" fill="none"/>
+  </g>
+</svg>

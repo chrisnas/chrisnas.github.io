@@ -1,12 +1,12 @@
 ---
-title: "Athena interlude — Which LLM should I talk to?"
+title: "Athena interlude 2 — Which LLM should I talk to?"
 date: 2026-12-16T16:00:00.000Z
 description: "Can I keep my C# calendar, mail and permission callbacks and ask a model running on my PC to prepare me for tomorrow’s meetings?"
 tags: ["C#", ".NET", "Microsoft Copilot SDK", "BYOK", "Ollama", "Athena"]
 draft: true
 ---
 
-I have a confession to make. I spent most of the [previous post](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/) explaining how I got the starting time of my meeting into the answer. I didn’t even tell you **who** answered my question!
+In [Part 0](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), I found out who called my C# method to get the starting time of my meeting. In the [first interlude](/posts/2026-12-16_athena-runtime-hosting/), I even found the process answering my ping. But who answered my **question**?
 
 Have another look at [the slide](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/AgentHarness.png). This time, I’m interested in the black rectangle on the left. Here is all the information I gave the Copilot runtime about the Large Language Model (LLM) to use:
 
@@ -20,13 +20,15 @@ If you’re happy with GitHub Copilot, you can go straight to [Part 1](/posts/20
 
 ### What am I going to compare?
 
-Download [AthenaProviders.zip](AthenaProviders.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/e4e3f6868fbc37f516158593cbe35c9d19c7d879/Phase000b-InferenceProviders). Open a Visual Studio Developer PowerShell in the folder containing `Athena.slnx`. I’m using .NET SDK 10.0.403 and Microsoft.Copilot.SDK 2.0.15. The first build needs a network connection to retrieve packages and the native runtime.
+Download [AthenaProviders.zip](AthenaProviders.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/3b4b1a109bf4b2eb891ddf0af50360709dc28aaf/Phase000b-InferenceProviders). Open a Visual Studio Developer PowerShell in the folder containing `Athena.slnx`. I’m using .NET SDK 10.0.403 and Microsoft.Copilot.SDK 2.0.15. The first build needs a network connection to retrieve packages and the native runtime.
 
 ```powershell
 dotnet restore Athena.slnx --locked-mode
 dotnet build Athena.slnx -c Release --no-restore
 dotnet test Athena.slnx -c Release --no-build
 ```
+
+This console still accepts `--runtime`, `--log-rpc` and `--probe`. I’m leaving the runtime **in-process** for all four comparisons. `--probe` would be a particularly bad way to test my new model: it exits without creating a discussion and ignores the provider settings!
 
 Suppose I don’t see the call to `UnreadAsync` in the debugger. Did the model decide that I didn’t need my mail? Did it understand how to call a tool? Or did I simply mistype the name of the model?
 
@@ -58,7 +60,7 @@ Reset-Athena
 Test-AthenaRoute
 ```
 
-Here is what to look for at startup if the runtime starts and finds your sign-in:
+Here are the lines to look for at startup if the runtime starts and finds your sign-in (I’ve omitted the timestamps and version information):
 
 ```text
 Runtime: Ready (in-process)
@@ -84,7 +86,7 @@ $env:ATHENA_MODEL = Read-Host "Copilot model ID"
 Test-AthenaRoute
 ```
 
-The second line of the diagnostic should now end with your ID. Even if it starts with `gpt`, I haven’t given Athena an OpenAI API key. I’m still using **GitHub Copilot** for inference, the execution of the model.
+The `Requested inference` line should now end with your ID. Even if it starts with `gpt`, I haven’t given Athena an OpenAI API key. I’m still using **GitHub Copilot** for inference, the execution of the model.
 
 ### What if I already have an OpenAI account?
 
@@ -157,6 +159,16 @@ Set a breakpoint on the call to `CreateSessionAsync`. You should see `Type = "op
 `openai` describes the API understood by the server. Look at **BaseUrl** to see where the runtime will send the request. This time the server is a separate process on my PC. The Copilot runtime is still in `AthenaConsole.exe`. Check the local server log while submitting the question. Local inference doesn’t prove that every component of an application is offline.
 
 Notice that I didn’t use `--list-models`. Why would I ask GitHub which models I installed on my PC?
+
+### Can I move the runtime without moving the model?
+
+Keep the Ollama settings in the same PowerShell window. Let’s repeat the second question, changing only the hosting mode and turning on the RPC trace:
+
+```powershell
+dotnet run --project AthenaConsole -c Release --no-build -- --runtime out-of-process --log-rpc --experiment skill "Prepare me for tomorrow's meetings."
+```
+
+Check that `Runtime` now says `out-of-process (stdio)` but `Requested inference` still shows the same Ollama model and URL. I can now point to three different places on my PC: `AthenaConsole.exe` for my calendar and mail callbacks, its child `copilot-runtime.exe` for the agent loop and the Ollama service for inference. If the model requests a read, compare the PID on the `(5) C# callback` line with the first line of the trace. The RPC logger observes the SDK talking to the runtime, not the HTTP request sent to Ollama.
 
 ### Did I get the same assistant?
 

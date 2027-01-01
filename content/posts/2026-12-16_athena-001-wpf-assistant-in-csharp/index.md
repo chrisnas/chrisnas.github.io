@@ -37,7 +37,7 @@ Requested inference: GitHub Copilot / auto
 
 How can I have a model selected and a runtime ready while signed out?
 
-The Copilot runtime is the native library loaded in the process of my application. Here are the last two lines of **CopilotRuntime.StartAsync**:
+For this WPF application, I chose the in-process configuration. If you tried [the two hosting modes in the console](/posts/2026-12-16_athena-runtime-hosting/), you’ll know where to look for `copilot_runtime.dll` in `Athena.exe`. The `--runtime` and `--log-rpc` switches belong to those console experiments. Here are the last two lines of **CopilotRuntime.StartAsync**:
 
 ```csharp
 await _client.StartAsync(token);
