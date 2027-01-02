@@ -20,7 +20,7 @@ If you’re happy with GitHub Copilot, you can go straight to [Part 1](/posts/20
 
 ### What am I going to compare?
 
-Download [AthenaProviders.zip](AthenaProviders.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/3b4b1a109bf4b2eb891ddf0af50360709dc28aaf/Phase000b-InferenceProviders). Open a Visual Studio Developer PowerShell in the folder containing `Athena.slnx`. I’m using .NET SDK 10.0.403 and Microsoft.Copilot.SDK 2.0.15. The first build needs a network connection to retrieve packages and the native runtime.
+Download [AthenaProviders.zip](AthenaProviders.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/b3414209a4c0e520678b3481c55439d6f6a11892/Phase000b-InferenceProviders). Open a Visual Studio Developer PowerShell in the folder containing `Athena.slnx`. I’m using .NET SDK 10.0.403 and Microsoft.Copilot.SDK 2.0.15. The first build needs a network connection to retrieve packages and the native runtime.
 
 ```powershell
 dotnet restore Athena.slnx --locked-mode
@@ -73,20 +73,45 @@ I picked the word **Requested** on purpose. `PingAsync` tells me that the local 
 How do I find the model names I can specify? In `MeetingBriefing.RunAsync`, look for:
 
 ```csharp
-foreach (var id in runtime.EnabledModels(await client.ListModelsAsync()))
+var ids = runtime.EnabledModels(await client.ListModelsAsync(deadline.Token)).ToArray();
+// ...
+foreach (var id in ids)
     Console.WriteLine(id);
 ```
 
-`ListModelsAsync` gives me the Copilot catalog. `EnabledModels` removes entries explicitly disabled by policy, empty identifiers and duplicates. Pick an explicit ID from your list, not `auto` or a display name:
+With the default client options, `ListModelsAsync` gives me the Copilot catalog. `EnabledModels` removes entries explicitly disabled by policy, empty identifiers and duplicates. Pick an explicit ID from your list, not `auto` or a display name:
 
 ```powershell
 Reset-Athena
-dotnet run --project AthenaConsole -c Release --no-build -- --list-models
+dotnet run --project AthenaConsole -c Release --no-build -- --log-rpc --list-models
 $env:ATHENA_MODEL = Read-Host "Copilot model ID"
 Test-AthenaRoute
 ```
 
 The `Requested inference` line should now end with your ID. Even if it starts with `gpt`, I haven’t given Athena an OpenAI API key. I’m still using **GitHub Copilot** for inference, the execution of the model.
+
+### Who provides the list of available models?
+
+Look for `models.list` in the [RPC trace](/posts/2026-12-16_athena-runtime-hosting/). That’s the request the SDK sends to the runtime to get the list. Now suppose I install a model on my PC. Why would GitHub know anything about it? Do I need to change the call to `ListModelsAsync`?
+
+Open `Microsoft.Copilot.SDK.dll` in ILSpy. This time, start with **`CopilotClientOptions`**, not `CreateSessionOptions`. Double-click on the type of the **`Models`** property: [ClientModelOptions](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Types.cs#L5684-L5693). Here is the property I’m interested in:
+
+```csharp
+public Func<CancellationToken, Task<IList<Model>>>? OnListModels { get; set; }
+```
+
+I can give the SDK a C# method that returns a list of `Microsoft.Copilot.Rpc.Model` objects. Here is what I do in `CopilotRuntime.CreateClientOptions` when I want to list the models installed in Ollama:
+
+```csharp
+if (catalog is not null)
+    options.Models = new ClientModelOptions { OnListModels = catalog.ListAsync };
+```
+
+I do this **before** creating `CopilotClient`: its [constructor](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L286) saves the delegate. Now follow [ListModelsAsync](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L2166-L2201). When the cache is empty, the SDK calls my method **instead of** sending `models.list`. It doesn’t append my models to GitHub’s list. In fact, for this particular call I don’t even have to start the Copilot runtime!
+
+Try setting a breakpoint in `OllamaCatalog.ListAsync` and running the `SdkUsesTheCallbackBeforeStartupAndCachesTheCatalog` test. Two calls to `ListModelsAsync`, only one hit. The test supplies a simulated HTTP response, so you don’t need Ollama for this experiment. The SDK caches a successful result for this client. Running the console again gives me a fresh client and a fresh list.
+
+Now suppose I return a list containing a single model called `Athena`. Have I just installed a new LLM? :^) **`OnListModels` supplies the catalog.** I still have to select a model with `CreateSessionOptions.Model` and tell the runtime where to send the question with `CreateSessionOptions.Inference`.
 
 ### What if I already have an OpenAI account?
 
@@ -103,7 +128,7 @@ await using var session = await client.CreateSessionAsync(options);
 `CreateOptions` still sets up my experiment. Open `CopilotRuntime.Inference.cs` and have a look at the beginning of `ConfigureInference`:
 
 ```csharp
-options.Model = model.Model;
+options.Model = model.Model ?? throw new AthenaConfigurationException("Select a model before starting a discussion.");
 if (!model.IsByok)
     return;
 ```
@@ -144,12 +169,27 @@ Check for `https://api.openai.com/v1`, `completions` and `GitHub: Not required (
 
 ### Why does my local model have an OpenAI configuration?
 
-Start [Ollama](https://ollama.com/) on your PC and install a local model that supports tool calling. Use the complete name, including the tag, returned by `ollama list`:
+Start [Ollama](https://ollama.com/) on your PC and install a local model that supports tool calling. This time, **don’t set `ATHENA_MODEL` yet**. Let’s compare Ollama’s own list with the one returned by the Copilot SDK:
 
 ```powershell
 Reset-Athena
-ollama list
 $env:ATHENA_PROVIDER = 'ollama'
+ollama list
+dotnet run --project AthenaConsole -c Release --no-build -- --log-rpc --list-models
+```
+
+Where did the `models.list` line go? Set a breakpoint in `OllamaCatalog.ListAsync`. Here is the request made by **my** C# code:
+
+```csharp
+var url = $"{endpoint.TrimEnd('/')}/models";
+var catalog = await _http.GetFromJsonAsync<Catalog>(url, token);
+```
+
+With the default settings, this is a `GET` on [Ollama’s OpenAI-compatible `/v1/models` endpoint](https://docs.ollama.com/api/openai-compatibility) at `http://localhost:11434/v1/models`. I copy each usable `data[].id` into the `Id` and `Name` of a `Model`. The SDK’s RPC logger doesn’t trace my HTTP request. No GitHub sign-in, discussion or model inference is involved. If you override `ATHENA_ENDPOINT`, make sure you’re comparing with the same server as `ollama list`.
+
+Pick a complete ID, including the tag. Being listed doesn’t tell me whether the model can call my C# tools. That’s what the second question in `Test-AthenaRoute` is for:
+
+```powershell
 $env:ATHENA_MODEL = Read-Host "Installed model tag"
 Test-AthenaRoute
 ```
@@ -158,7 +198,7 @@ Set a breakpoint on the call to `CreateSessionAsync`. You should see `Type = "op
 
 `openai` describes the API understood by the server. Look at **BaseUrl** to see where the runtime will send the request. This time the server is a separate process on my PC. The Copilot runtime is still in `AthenaConsole.exe`. Check the local server log while submitting the question. Local inference doesn’t prove that every component of an application is offline.
 
-Notice that I didn’t use `--list-models`. Why would I ask GitHub which models I installed on my PC?
+Notice that the new process answering my question doesn’t need the catalog callback. It uses the ID I selected and the named inference connection. I’ve implemented `--list-models` only for GitHub Copilot and Ollama in this example.
 
 ### Can I move the runtime without moving the model?
 
