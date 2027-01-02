@@ -6,11 +6,11 @@ tags: ["C#", ".NET", "WPF", "Microsoft Copilot SDK", "Athena"]
 draft: true
 cover:
   image: "HelloAthena.svg"
-  alt: "Athena’s owl and the two status values from the desktop test: Runtime: Ready and Copilot: Signed out"
+  alt: "Athena’s owl with the runtime ready, GitHub signed out and GitHub Copilot auto requested."
   relative: true
 ---
 
-At the end of the [previous post](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), I was still missing my icon to start a discussion with Copilot. I now have my owl (one click is enough after all).
+At the end of [Part 0](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/), I was still missing my icon to start a discussion with Copilot. I now have my owl (one click is enough after all).
 
 Now suppose I ask Athena to suggest twenty questions for my design review. After reading the first two, I already know which one I’m going to ask. With the console application of the previous post, by the time I can read the first question, Copilot is done generating the twenty questions. Not much point in adding a Stop button!
 
@@ -18,7 +18,7 @@ I would like to start reading the answer as soon as the first few words are avai
 
 ### Ready but signed out?
 
-Download the [Visual Studio solution](HelloAthena.zip) and open an x64 Visual Studio Developer Command Prompt in the folder where you unzipped Athena.slnx. You need the .NET desktop development workload, version 10.0.403 of the .NET SDK and network access for the first build (including the download of the native Copilot library).
+Download the [Visual Studio solution](HelloAthena.zip) or [browse the source](https://github.com/chrisnas/Copilot/tree/e4e3f6868fbc37f516158593cbe35c9d19c7d879/Phase001-HelloAthena). Open an x64 Visual Studio Developer Command Prompt in the folder where you unzipped Athena.slnx. You need the .NET desktop development workload, version 10.0.403 of the .NET SDK and network access for the first build (including the download of the native Copilot library).
 
 ```bat
 dotnet restore Athena.slnx --locked-mode
@@ -27,16 +27,17 @@ dotnet publish Athena\Athena.csproj -c Release --no-build -o Athena\bin\Isolated
 Athena\bin\Isolated\Athena.exe --signed-out
 ```
 
-Click on the owl. Here are the two strings displayed at the top of the discussion window during the desktop test:
+Click on the owl. Here are the three strings displayed at the top of the discussion window during the desktop test:
 
 ```text
 Runtime: Ready
-Copilot: Signed out
+GitHub: Signed out
+Requested inference: GitHub Copilot / auto
 ```
 
-Which one is right? Both!
+How can I have a model selected and a runtime ready while signed out?
 
-The Copilot runtime is the native library loaded in the process of my application. Here are the last two lines of **CopilotRuntime.StartAsync**:
+For this WPF application, I chose the in-process configuration. If you tried [the two hosting modes in the console](/posts/2026-12-16_athena-runtime-hosting/), you’ll know where to look for `copilot_runtime.dll` in `Athena.exe`. The `--runtime` and `--log-rpc` switches belong to those console experiments. Here are the last two lines of **CopilotRuntime.StartAsync**:
 
 ```csharp
 await _client.StartAsync(token);
@@ -45,9 +46,9 @@ await _client.PingAsync("readiness", token);
 
 The runtime answered the call to **PingAsync**. The string “readiness” is simply sent to the local runtime. I didn’t ask a language model to generate an answer to “readiness”. Athena can display “Ready”.
 
-The `--signed-out` switch tells Athena to use a separate folder and to set `UseLoggedInUser` to false when creating the Copilot client. The next call, **GetAuthStatusAsync**, tells me whether the user is signed in. In this case, the answer was no. Athena didn’t even create a Copilot session (the object representing a discussion).
+The `--signed-out` switch selects GitHub Copilot with `auto`, ignores any provider overrides, uses a separate folder and sets `UseLoggedInUser` to false when creating the Copilot client. The next call, **GetAuthStatusAsync**, tells me whether the user is signed in. In this case, the answer was no. The last line describes what I **requested**. Athena didn’t even create a Copilot session (the object representing a discussion).
 
-Have a look at **SignedOutSmoke.ps1** in the Athena.Tests project. The test entered “Unsent draft” in the edit box and checked that both Send and Stop were disabled. The test closed the window, clicked on the owl again and checked that “Unsent draft” was still there. How much code did I have to write to save and restore the text?
+Have a look at **SignedOutSmoke.ps1** in the Athena.Tests project. I even gave the child process settings for Ollama to check that `--signed-out` wins! The test entered “Unsent draft” in the edit box and checked that both Send and Stop were disabled. The test closed the window, clicked on the owl again and checked that “Unsent draft” was still there. How much code did I have to write to save and restore the text?
 
 ```csharp
 private void HideChat(object? sender, CancelEventArgs e)
@@ -68,20 +69,21 @@ Use **Exit Athena** to really exit the application.
 
 ### Where is my calendar?
 
-To try the following example with Copilot, you need network access and a GitHub account with access to Copilot and to a model. Sign in outside Athena and restart the application without `--signed-out`. For the rest of this post, I’m using the tests provided with the solution to generate the notifications and the replies.
+Restart Athena without `--signed-out`. With no overrides you need network access and a GitHub account with Copilot and model access. Sign in outside Athena. If you tried the [optional console interlude](/posts/2026-12-27_athena-llm-providers/), launch `.\Athena\bin\Isolated\Athena.exe` from the PowerShell window where you selected your provider. The WPF application uses the same settings. With BYOK, look for `GitHub: Not required (BYOK)`. For the rest of this post, I’m using the tests provided with the solution to generate the notifications and the replies.
 
 Here is the question I would like to ask:
 
 > Prepare me for tomorrow’s meetings. I have a fictional Orchid design review at 09:30. Give me twenty detailed questions for the team.
 
-Why do I need to give the time and the subject of my meeting? Remember the C# function I made available to Copilot to get tomorrow’s meetings in the previous post? Have a look at these two lines in **CopilotRuntime.OpenChatAsync** when creating the session:
+Why do I need to give the time and the subject of my meeting? Remember the breakpoints in `TomorrowAsync` and `UnreadAsync` in the console? Have a look at **CopilotRuntime.CreateChatOptions**:
 
 ```csharp
 Tools = new SessionToolOptions { AvailableTools = [] },
+Skills = new SessionSkillOptions { Enabled = false },
 Events = new SessionEventOptions { Streaming = true },
 ```
 
-No function (called a *tool* by the SDK) is available in this discussion. I’m interested in the second line. I want the SDK to notify me each time another piece of the answer is available. This is called *streaming*.
+I’ve temporarily removed the tools and the preparation skill. I don’t want to wait for a calendar callback to test my Stop button. Remember step 8 on [the slide](/posts/2026-12-16_athena-000-copilot-sdk-in-csharp/AgentHarness.png)? The console displayed the answer only after `SendAndWaitAsync` returned. The third line asks the SDK to notify me as pieces of text become available. This is called *streaming*.
 
 ### Still waiting for the end of the answer?
 
@@ -96,8 +98,8 @@ Let’s forget about the second parameter for the time being. Follow the call to
 ```csharp
 public async Task<string?> SendAsync(string prompt, Action<SessionEvent> onEvent, CancellationToken token)
 {
-    using var subscription = _session!.On<SessionEvent>(onEvent);
-    var reply = await _session.SendAndWaitAsync(prompt, TimeSpan.FromMinutes(3), token);
+    using var subscription = Session.On<SessionEvent>(onEvent);
+    var reply = await Session.SendAndWaitAsync(prompt, TimeSpan.FromMinutes(3), token);
     return reply?.Data.Content;
 }
 ```
@@ -225,10 +227,10 @@ start, auth, open, send, abort, send, dispose
 
 One discussion, two questions and only one call to abort in spite of the two calls to **Stop**.
 
-All 11 tests in the [associated solution](HelloAthena.zip) passed. The signed-out desktop test used the real runtime. No question was sent to a live model, so I haven’t verified streaming or interruption against the service.
+All 58 tests in the [associated solution](HelloAthena.zip) passed. Two tests went further than the signed-out UI: they created real sessions directly, with `auto` and with an explicit model ID. The separate desktop test used the real runtime too. No question was sent to a live model, so I haven’t verified streaming or interruption against the service.
 
 <!-- Pending publication: Phase001-HelloAthena and docs/CopilotSDK.html#events. -->
 
 ### Next step…
 
-Closing the discussion window and clicking on the owl brings back my text. Now select **Exit Athena**, restart the application and click on the owl. Where did my discussion go? Did I lose the discussion or did I simply forget to ask the SDK for it?
+Closing the discussion window and clicking on the owl brings back my text. Now select **Exit Athena**, restart the application and click on the owl. [Where did my discussion go?](/posts/2026-12-16_athena-002-where-did-my-discussion-go/) Did I lose the discussion or did I simply forget to ask the SDK for it?
