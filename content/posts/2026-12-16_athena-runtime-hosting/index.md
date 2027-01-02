@@ -222,7 +222,17 @@ So much for my assumption that running in the same process would get rid of seri
 
 ### Who printed the four RPC lines?
 
-I didn’t have to intercept a pipe or modify the SDK. I supplied an `ILogger` in `CopilotClientOptions`:
+I didn’t have to intercept a pipe or modify the SDK. Go back to `CopilotClientOptions` in ILSpy and double-click on the type of the `Observability` property. Here are the three public properties of [ClientObservabilityOptions](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Types.cs#L5599-L5621), without the attributes:
+
+<!-- ILSpy-ClientObservabilityOptions.png: show LogLevel, Logger and Telemetry with their types. -->
+
+```csharp
+public CopilotLogLevel? LogLevel { get; set; }
+public ILogger? Logger { get; set; }
+public TelemetryConfig? Telemetry { get; set; }
+```
+
+Which property would you set to get rid of my four `[rpc #…]` lines? I would have tried `LogLevel` first. Have a look at `RuntimeHost.CreateClientOptions` in the download:
 
 ```csharp
 Observability = new ClientObservabilityOptions
@@ -230,6 +240,10 @@ Observability = new ClientObservabilityOptions
     Logger = experiment.LogRpc ? new RpcLogger(trace) : null
 }
 ```
+
+I only set **`Logger`**. Follow [the constructor of CopilotClient](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L282-L286). If I omit `--log-rpc`, the SDK uses `NullLogger.Instance`. Otherwise, it passes my `RpcLogger` to the `JsonRpc` constructor we saw earlier. Remember the last parameter, `_logger`?
+
+Set a breakpoint in `RpcLogger.IsEnabled`. Its parameter is a `Microsoft.Extensions.Logging.LogLevel`. In [JsonRpc.cs](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/JsonRpc.cs#L215-L230), the **managed SDK** uses `Debug` for a successful or cancelled request and `Warning` for a failed one. That’s why I accept these two levels. If I accepted only `Warning`, I’d miss all four successful calls, including the one telling me I wasn’t signed in!
 
 Look at [LogInvokeTiming](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/JsonRpc.cs#L325-L346). In this version of the SDK, I can retrieve `Method`, `RequestId`, `Elapsed` and `Status` from the structured log state. My `RpcLogger` ignores unrelated messages, arguments, responses and exception text. These field names are implementation details, not an API I would rely on across versions without a test.
 
@@ -241,7 +255,57 @@ Take another look at this line:
 
 The first number comes from the `Stopwatch` shared by the RPC and harness traces. The second is the duration reported by the SDK for request #2. The line appears when the request **finishes**, not when it starts. And request #1? [The SDK negotiates the protocol](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L2918-L2977) during `StartAsync`. I never explicitly called `connect`.
 
-These four lines don’t show every message going in both directions. In particular, don’t expect my logger to describe the content of an incoming event or an HTTP request to an inference provider. And don’t use my two ping times to decide which hosting mode is faster. I’ll come back to [measuring startup, CPU, memory and recovery in Part 10](/posts/2026-12-17_athena-010-measuring-the-cost-of-hosting-copilot/).
+These four lines don’t show every message going in both directions. In particular, don’t expect my logger to describe the content of an incoming event or an HTTP request to an inference provider.
+
+#### What if I turn logging off?
+
+Double-click on [CopilotLogLevel](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Types.cs#L147-L174) in ILSpy. This isn’t the `LogLevel` enumeration passed to `IsEnabled`. It’s a **readonly struct** with a string `Value`. Add the following line just before `Logger = …` in the initializer above:
+
+```csharp
+LogLevel = CopilotLogLevel.None,
+```
+
+Rebuild and run the same probe twice. Press Enter after each run:
+
+```powershell
+dotnet build Athena.slnx -c Release --no-restore
+& $app --runtime in-process --probe --log-rpc
+& $app --runtime in-process --probe
+```
+
+The first run still printed all four startup RPCs. Only the second one made them disappear. And in both cases I could still read the runtime version: **Athena** prints it explicitly after `GetStatusAsync` returns.
+
+Did you count **five** RPCs? I did too, once I pressed Enter! Here is the last line of my first run:
+
+```text
++   1228.8 ms  [rpc #5] runtime.shutdown 3.4 ms Succeeded
+```
+
+That’s the [shutdown request](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Generated/Rpc.cs#L93695-L93698) sent when disposing the client. I repeated the experiment with `--runtime out-of-process` and got the same four calls before Enter and the fifth one afterwards. In that case, [the SDK still has to close the child’s standard input and wait for it to exit](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L809-L815). The duration of the RPC isn’t the time it takes to shut down the process.
+
+So where did `None` go? Search for `--log-level` in `Client.cs`. The SDK passes the string `"none"` as a startup argument to the **native runtime**, both [when starting the child](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L3093-L3096) and [when loading the DLL](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L3312-L3319). Leave the property unset to keep the runtime’s default. Neither choice sets the filter in my C# logger.
+
+#### What does OpenTelemetry tell me that my logger doesn’t?
+
+Suppose I want to correlate operations **inside the runtime** instead of printing one line per completed RPC. `Telemetry` lets me enable the runtime’s [OpenTelemetry instrumentation](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Types.cs#L617-L666). A *span* describes an operation, including when it started and how long it took. Related spans can be grouped into a trace.
+
+For example, here is the configuration I use later in Athena’s runtime lab when I select file export:
+
+```csharp
+Telemetry = new TelemetryConfig
+{
+    ExporterType = "file", FilePath = Path.Combine(Home, "otel.jsonl"),
+    SourceName = "athena.runtime", CaptureContent = false
+}
+```
+
+`Home` is the lab’s working directory. I don’t need a collector to inspect a local file. Alternatively, `OtlpEndpoint` specifies where to send the data using the OpenTelemetry Protocol (OTLP). I’ve explicitly asked not to capture message content. I’d still inspect the metadata before sharing a trace.
+
+One more detail worth looking at in [ApplyTelemetryEnvironment](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L3003-L3025): even an empty `new TelemetryConfig()` sets `COPILOT_OTEL_ENABLED` to `"true"`. The console download leaves `Telemetry` unset. `--log-rpc` doesn’t turn on OpenTelemetry.
+
+Remember `ForTcp`? If I attach to an **existing** runtime, I can still supply my own `Logger`, but [the client rejects `LogLevel` and `Telemetry`](https://github.com/microsoft/copilot-sdk/blob/v2.0.15/dotnet/src/Client.cs#L262-L276). How could I change the startup arguments of a process that somebody else has already started?
+
+As for deciding which hosting mode is faster, I wouldn’t draw a conclusion from my two ping times. I’ll come back to [measuring startup, CPU, memory and recovery in Part 10](/posts/2026-12-17_athena-010-measuring-the-cost-of-hosting-copilot/).
 
 ### In which process should I set my breakpoint?
 
